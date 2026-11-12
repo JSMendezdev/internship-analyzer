@@ -1,0 +1,23 @@
+SAMPLE POSTING (fictional company, written for this repository)
+
+Quality Assurance Intern (part-time, fall semester)
+Pennywhistle Media (fictional), Riverton
+
+What you will do
+- Write test cases for our mobile reading app and document the results
+- Log defects and verify fixes with the development team
+- Help automate regression tests
+
+What we are looking for
+- Software testing coursework or project experience
+- Attention to detail
+- Clear written communication
+
+Bonus
+- Selenium
+- C++
+
+Eligibility
+- Enrolled at an accredited college or university
+- Able to work 12 to 15 hours per week
+- Program dates: September 8, 2027 - December 10, 2027

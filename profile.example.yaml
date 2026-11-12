@@ -1,0 +1,31 @@
+# Example profile for a FICTIONAL student. Nothing here describes a real person.
+# Copy this file to profile.yaml and replace everything with your own details:
+#   cp profile.example.yaml profile.yaml
+# Every item may be cited as evidence, so only list things you can back up.
+
+skills:
+  - name: "Python"
+    level: "intermediate"
+  - name: "Java"
+    level: "intermediate"
+  - name: "SQL"
+    level: "beginner"
+  - name: "Git"
+  - name: "Data structures"
+  - name: "Unit testing"
+
+projects:
+  - name: "Campus Bike Share Tracker (course team project)"
+    description: "Web app that shows which bike docks on campus have free bikes; built the REST API and wrote the unit tests."
+    technologies: ["Python", "Flask", "SQLite", "pytest"]
+  - name: "Library Checkout App (course team project)"
+    description: "QA lead for a team Java library application with four modules; wrote the test strategy, documented defects, coordinated code reviews, verified bug fixes."
+    technologies: ["Java", "JUnit", "software testing"]
+
+experience:
+  - title: "Peer Tutor, Intro to Programming"
+    organization: "Example State University (fictional)"
+    dates: "Sep 2025 - May 2026"
+    highlights:
+      - "Tutored first-year students in Python twice a week"
+      - "Wrote practice problems and worked solutions"

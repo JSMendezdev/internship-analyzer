@@ -1,0 +1,7 @@
+# Pinned to the SDK version this project was built and verified against.
+# Newer major versions of the anthropic SDK changed its HTTP layer and are untested here.
+anthropic==0.125.0
+pydantic>=2,<3
+pyyaml
+python-dotenv
+pytest

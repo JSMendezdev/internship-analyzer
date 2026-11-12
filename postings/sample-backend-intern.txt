@@ -1,0 +1,24 @@
+SAMPLE POSTING (fictional company, written for this repository)
+
+Backend Software Engineering Intern
+Tidewater Robotics (fictional), Harbor City
+
+Responsibilities
+- Build REST API endpoints for our fleet dashboard in Java
+- Fix bugs reported by the operations team
+- Write technical documentation for new endpoints
+
+Qualifications
+- Proficiency in Java
+- Familiarity with JavaScript and React
+- Understanding of data structures
+- Experience with version control (Git)
+
+Preferred
+- Exposure to Kubernetes or Docker
+- NoSQL database experience (MongoDB)
+
+Eligibility
+- Pursuing a degree in Computer Science or a related major
+- Graduating between December 2027 and June 2029
+- Applications are reviewed on a rolling basis

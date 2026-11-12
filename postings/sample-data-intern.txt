@@ -1,0 +1,28 @@
+SAMPLE POSTING (fictional company, written for this repository)
+
+Data Engineering Intern, Summer 2027
+Larkspur Data Co. (fictional), Remote (US)
+
+About the role
+You will help our small data team keep reporting pipelines healthy.
+
+What you'll do
+- Write and maintain Python scripts that load data into our warehouse
+- Write SQL queries for weekly reports
+- Add unit tests for existing pipeline code
+
+Required
+- Python
+- SQL
+- Git
+
+Nice to have
+- Experience with Airflow
+- Docker
+
+Eligibility
+- Currently enrolled in a bachelor's degree program
+- Minimum 3.0 GPA
+- Must be authorized to work in the United States
+- Application deadline: March 1, 2027
+- Program dates: June 7, 2027 - August 13, 2027
