@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable, List, Optional
 
 from analyzer.extract import extract_cached
-from analyzer.llm import LLMError, parse_structured
+from analyzer.llm import LLMError, parse_structured, redact_secrets
 from analyzer.match import match_posting
 from analyzer.profile import load_profile
 
@@ -41,10 +41,11 @@ def _check_posting_file(path: Path) -> None:
 
 
 def _failure_message(exc: Exception) -> str:
-    """One line for the report: our own errors are already worded; others get their type name."""
+    """One line for the report: our own errors are already worded; others get their type name.
+    Any API key in the text is replaced before the message is printed or saved."""
     text = " ".join(str(exc).split())
     own = isinstance(exc, (LLMError, PostingFileError))
-    return text if own else f"{type(exc).__name__}: {text}"
+    return redact_secrets(text if own else f"{type(exc).__name__}: {text}")
 
 
 def analyze_folder(

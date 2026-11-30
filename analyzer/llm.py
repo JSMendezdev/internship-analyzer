@@ -4,6 +4,7 @@ Both extraction and matching go through parse_structured(). Tests replace it wit
 """
 
 import os
+import re
 from typing import Type, TypeVar
 
 import anthropic
@@ -16,6 +17,18 @@ T = TypeVar("T", bound=BaseModel)
 
 class LLMError(RuntimeError):
     pass
+
+
+_KEY_SHAPE = re.compile(r"sk-ant-[A-Za-z0-9_\-]+")
+
+
+def redact_secrets(text: str) -> str:
+    """Remove API keys from text that will be printed or saved: the configured key itself
+    (whatever its shape) and anything that looks like an Anthropic key."""
+    key = os.environ.get("ANTHROPIC_API_KEY", "")
+    if len(key) >= 8:  # a very short value would blank out ordinary words
+        text = text.replace(key, "[REDACTED]")
+    return _KEY_SHAPE.sub("[REDACTED]", text)
 
 
 def _client() -> anthropic.Anthropic:

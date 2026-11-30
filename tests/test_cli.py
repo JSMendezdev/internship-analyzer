@@ -125,6 +125,37 @@ def test_oversized_posting_is_skipped_without_an_api_call(tmp_path):
     assert "the limit is" in json.loads((out / "huge.json").read_text())["error"]
 
 
+def test_api_key_never_appears_in_printed_or_saved_errors(tmp_path, capsys, monkeypatch):
+    from analyzer.llm import LLMError
+
+    key = "sk-ant-api03-FAKEKEYFORTESTS1234567890"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+
+    def leaky(system, user, schema):
+        if "a" in user:
+            raise ValueError(f"request with key {key} failed")  # an unexpected error quoting the key
+        raise LLMError("upstream said: sk-ant-other-KEY-SHAPED-9876")  # any key-shaped text
+
+    postings, profile, out = setup(tmp_path)
+    (postings / "a.txt").write_text("a")
+    (postings / "b.txt").write_text("b")
+    analyze_folder(postings, profile, out, leaky)
+    shown = capsys.readouterr().out
+    saved = (out / "a.json").read_text() + (out / "b.json").read_text()
+    for text in (shown, saved):
+        assert "sk-ant-" not in text and key not in text
+        assert "[REDACTED]" in text
+
+
+def test_redaction_also_catches_a_key_of_any_shape(monkeypatch):
+    from analyzer.llm import redact_secrets
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "custom-proxy-token-ABC123")
+    assert redact_secrets("token custom-proxy-token-ABC123 rejected") == "token [REDACTED] rejected"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "short")  # too short to replace safely
+    assert redact_secrets("a short message") == "a short message"
+
+
 def test_matching_failure_keeps_the_saved_extraction(tmp_path):
     def fails_on_matching(system, user, schema):
         if schema is PostingExtraction:
