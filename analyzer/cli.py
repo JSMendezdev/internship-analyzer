@@ -16,10 +16,35 @@ from analyzer.match import match_posting
 from analyzer.profile import load_profile
 
 
+# A real posting is a few KB. Anything far larger is probably the wrong file, and sending it
+# would cost API credits for nothing. 100 KB is roughly 25,000 tokens.
+MAX_POSTING_BYTES = 100_000
+
+
+class PostingFileError(Exception):
+    """A file in the postings folder that the analyzer refuses to read."""
+
+
+def _check_posting_file(path: Path) -> None:
+    """Only read ordinary files of a sensible size from the postings folder.
+
+    A symbolic link named like a posting could point anywhere on the computer (for example
+    at .env), and its contents would then be sent to the API. So links are never followed.
+    """
+    if path.is_symlink():
+        raise PostingFileError("skipped: this is a symbolic link; only regular files are read")
+    if not path.is_file():
+        raise PostingFileError("skipped: not a regular file")
+    size = path.stat().st_size
+    if size > MAX_POSTING_BYTES:
+        raise PostingFileError(f"skipped: file is {size:,} bytes; the limit is {MAX_POSTING_BYTES:,}")
+
+
 def _failure_message(exc: Exception) -> str:
     """One line for the report: our own errors are already worded; others get their type name."""
     text = " ".join(str(exc).split())
-    return text if isinstance(exc, LLMError) else f"{type(exc).__name__}: {text}"
+    own = isinstance(exc, (LLMError, PostingFileError))
+    return text if own else f"{type(exc).__name__}: {text}"
 
 
 def analyze_folder(
@@ -38,6 +63,7 @@ def analyze_folder(
     failures = 0
     for path in files:
         try:
+            _check_posting_file(path)
             extraction, from_cache = extract_cached(
                 path.read_text(), out_dir / f"{path.stem}.extraction.json", llm_call
             )

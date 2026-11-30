@@ -95,6 +95,36 @@ def test_unexpected_errors_are_one_line_with_their_type(tmp_path):
     assert json.loads((out / "a.json").read_text())["error"] == "ValueError: bad thing happened"
 
 
+def test_symlinked_posting_is_skipped_and_never_sent(tmp_path):
+    secret = tmp_path / "outside.env"
+    secret.write_text("ANTHROPIC_API_KEY=TOPSECRET")
+    sent = []
+
+    def recording(system, user, schema):
+        sent.append(user)
+        return fake_llm(system, user, schema)
+
+    postings, profile, out = setup(tmp_path)
+    (postings / "a_link.txt").symlink_to(secret)
+    (postings / "b_real.txt").write_text("Acme wants Python.")
+    assert analyze_folder(postings, profile, out, recording) == 1
+    assert not any("TOPSECRET" in u for u in sent)  # the linked file was never read
+    assert "symbolic link" in json.loads((out / "a_link.json").read_text())["error"]
+    assert "results" in json.loads((out / "b_real.json").read_text())  # the run continued
+
+
+def test_oversized_posting_is_skipped_without_an_api_call(tmp_path):
+    from analyzer.cli import MAX_POSTING_BYTES
+
+    def must_not_be_called(system, user, schema):
+        raise AssertionError("API called for an oversized file")
+
+    postings, profile, out = setup(tmp_path)
+    (postings / "huge.txt").write_text("x" * (MAX_POSTING_BYTES + 1))
+    assert analyze_folder(postings, profile, out, must_not_be_called) == 1
+    assert "the limit is" in json.loads((out / "huge.json").read_text())["error"]
+
+
 def test_matching_failure_keeps_the_saved_extraction(tmp_path):
     def fails_on_matching(system, user, schema):
         if schema is PostingExtraction:
