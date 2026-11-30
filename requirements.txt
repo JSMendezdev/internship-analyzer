@@ -1,7 +1,9 @@
-# Pinned to the SDK version this project was built and verified against.
-# Newer major versions of the anthropic SDK changed its HTTP layer and are untested here.
+# Exact versions, checked with pip-audit on 2026-11-29 (no known vulnerabilities).
+# Pinning means everyone installs the same audited versions; upgrade on purpose,
+# then re-run pip-audit and the tests. See SECURITY_REVIEW.md.
+# anthropic is held at 0.125.0: newer major SDK versions changed its HTTP layer and are untested here.
 anthropic==0.125.0
-pydantic>=2,<3
-pyyaml
-python-dotenv
-pytest
+pydantic==2.14.3
+PyYAML==6.0.3
+python-dotenv==1.2.4
+pytest==9.2.0
