@@ -16,7 +16,7 @@ This tool calls the Anthropic API. You need your own key from the [Claude Consol
 
 ## Setup
 
-Requires Python 3.9 or newer.
+Requires Python 3.10 or newer (tested on 3.14).
 
 ```bash
 python3 -m venv .venv
@@ -52,7 +52,7 @@ If a posting fails (network problem, rate limit, bad key, a model refusal or a c
 .venv/bin/python -m pytest
 ```
 
-67 tests. They use fakes in place of the API, so they need no key and cost nothing.
+71 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -85,4 +85,4 @@ If a posting fails (network problem, rate limit, bad key, a model refusal or a c
 - `analyzer/match.py`: matching, the batched model call, evidence and quote validation
 - `analyzer/profile.py`, `analyzer/models.py`: profile loading and data shapes
 - `analyzer/cli.py`: the command-line entry point
-- `tests/`: 67 tests, no API calls
+- `tests/`: 71 tests, no API calls

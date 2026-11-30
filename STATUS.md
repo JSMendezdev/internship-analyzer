@@ -2,7 +2,7 @@
 
 **MVP v0.1.** The planned MVP scope is built and its tests pass. The known gaps below are open, not resolved.
 
-Tests: 67 passing (`python -m pytest`). They use fakes in place of the API, so they check this project's logic, not the model.
+Tests: 71 passing (`python -m pytest`). They use fakes in place of the API, so they check this project's logic, not the model.
 
 ## 1. Built and verified
 
