@@ -60,3 +60,20 @@ def test_ids_keep_original_positions(tmp_path):
     p = tmp_path / "profile.yaml"
     p.write_text("skills:\n  - name: '<SKILL>'\n  - name: Go\n")
     assert [i.id for i in load_profile(p)] == ["skills[1]"]
+
+
+def test_certifications_are_citable(tmp_path):
+    p = tmp_path / "profile.yaml"
+    p.write_text(
+        "certifications:\n"
+        '  - "Example Cloud Fundamentals Certificate"\n'
+        '  - name: "CompTIA Security+"\n'
+        '  - "<placeholder>"\n'
+        "  - 42\n"
+    )
+    items = load_profile(p)
+    assert [(i.id, i.text, i.terms) for i in items] == [
+        ("certifications[0]", "Certification: Example Cloud Fundamentals Certificate",
+         ["Example Cloud Fundamentals Certificate"]),
+        ("certifications[1]", "Certification: CompTIA Security+", ["CompTIA Security+"]),
+    ]

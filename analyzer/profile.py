@@ -45,4 +45,11 @@ def load_profile(path: Union[str, Path]) -> List[ProfileItem]:
         # Free-text highlights are left to the model; no exact-match terms here.
         items.append(ProfileItem(id=f"experience[{i}]", text=text, terms=[]))
 
+    for i, cert in enumerate(data.get("certifications") or []):
+        # Either a plain string ("Example Cloud Fundamentals Certificate") or {name: ...}.
+        name = cert.get("name") if isinstance(cert, dict) else cert
+        if not isinstance(name, str) or not name.strip() or _is_placeholder(name):
+            continue
+        items.append(ProfileItem(id=f"certifications[{i}]", text=f"Certification: {name}", terms=[name]))
+
     return items
