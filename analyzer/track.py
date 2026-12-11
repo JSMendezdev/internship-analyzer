@@ -4,7 +4,7 @@ Usage:
   python -m analyzer.track add --company NAME --role ROLE [--status submitted] [--job-id ID]
                                [--link URL] [--applied YYYY-MM-DD] [--resume FILE]
                                [--report PATH] [--notes TEXT]
-                               [--posting FILE]
+                               [--posting FILE] [--allow-duplicate]
   python -m analyzer.track update NUMBER STATUS [--note TEXT]
   python -m analyzer.track list [--status STATUS ...] [--archived]
   python -m analyzer.track attach NUMBER [--resume FILE] [--posting FILE]
@@ -26,8 +26,8 @@ from pathlib import Path
 from typing import Callable, List, Optional
 
 from analyzer.applications import (
-    STATUSES, Application, ApplicationsError, FileSnapshot, StatusChange, load_applications,
-    save_applications,
+    STATUSES, Application, ApplicationsError, FileSnapshot, StatusChange, find_duplicate,
+    load_applications, save_applications,
 )
 from analyzer.documents import DocumentError
 from analyzer.llm import LLMError, parse_structured, redact_secrets
@@ -81,6 +81,14 @@ def _iso_date(text: str) -> date:
 
 def cmd_add(args: argparse.Namespace, settings: TrackerSettings, today: date) -> int:
     apps = load_applications(args.file)
+    dup = find_duplicate(apps, args.company, args.role, args.job_id)
+    if dup and not args.allow_duplicate:
+        old = apps[dup - 1]
+        print(f"Already recorded as #{dup}: {old.company} · {old.role}"
+              f"{f' (job ID {old.job_id})' if old.job_id else ''}. Nothing added.\n"
+              f"To change it: python -m analyzer.track update {dup} STATUS\n"
+              "If this really is a separate application, add --allow-duplicate.", file=sys.stderr)
+        return 1
     applied = args.applied
     if applied is None and args.status != "draft":
         applied = today
@@ -250,6 +258,8 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--posting", help="the posting as PDF, .txt or .md (an exact copy is saved)")
     add.add_argument("--report", help="path to this posting's analyzer report")
     add.add_argument("--notes")
+    add.add_argument("--allow-duplicate", action="store_true",
+                     help="add even if the same company and job ID (or role) is already recorded")
     add.set_defaults(func=cmd_add)
 
     update = sub.add_parser("update", help="change an application's status (also sets last checked)")

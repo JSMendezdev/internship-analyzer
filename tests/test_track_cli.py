@@ -402,6 +402,29 @@ def test_why_without_saved_files_explains_how_to_attach(tmp_path, capsys):
     assert "track attach NUMBER --posting FILE --resume FILE" in capsys.readouterr().err
 
 
+def test_same_job_id_twice_is_refused(tmp_path, capsys):
+    run(tmp_path, "add", "--company", "Acme", "--role", "SWE Intern", "--job-id", "J1")
+    capsys.readouterr()
+    assert run(tmp_path, "add", "--company", "acme ", "--role", "Software Intern", "--job-id", "j1") == 1
+    err = capsys.readouterr().err
+    assert "Already recorded as #1: Acme · SWE Intern (job ID J1). Nothing added." in err
+    assert "--allow-duplicate" in err
+    assert len(load_applications(tmp_path / "apps.yaml")) == 1
+
+
+def test_different_job_ids_at_one_company_are_fine(tmp_path):
+    run(tmp_path, "add", "--company", "Acme", "--role", "SWE Intern", "--job-id", "R1")
+    assert run(tmp_path, "add", "--company", "Acme", "--role", "SWE Intern", "--job-id", "R2") == 0
+    assert len(load_applications(tmp_path / "apps.yaml")) == 2
+
+
+def test_same_role_without_job_ids_is_refused_unless_allowed(tmp_path):
+    run(tmp_path, "add", "--company", "Acme", "--role", "R")
+    assert run(tmp_path, "add", "--company", "Acme", "--role", "r") == 1
+    assert run(tmp_path, "add", "--company", "Acme", "--role", "r", "--allow-duplicate") == 0
+    assert len(load_applications(tmp_path / "apps.yaml")) == 2
+
+
 def test_saved_file_has_no_yaml_anchors(tmp_path):
     run(tmp_path, "add", "--company", "Acme", "--role", "R")  # same date in three fields
     text = (tmp_path / "apps.yaml").read_text()

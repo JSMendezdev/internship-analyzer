@@ -118,6 +118,27 @@ class _NoAliasDumper(yaml.SafeDumper):
         return True
 
 
+def find_duplicate(apps: List[Application], company: str, role: str,
+                   job_id: Optional[str]) -> Optional[int]:
+    """The 1-based number of an application that looks like the same one, or None.
+
+    With a job ID, the same company and job ID is a duplicate (roles get renamed, IDs don't).
+    Without one, the same company and role is.
+    """
+    def same(a: str, b: str) -> bool:
+        return " ".join(a.lower().split()) == " ".join(b.lower().split())
+
+    for n, app in enumerate(apps, start=1):
+        if not same(app.company, company):
+            continue
+        if job_id and app.job_id:
+            if same(app.job_id, job_id):
+                return n
+        elif same(app.role, role):
+            return n
+    return None
+
+
 def save_applications(path: Union[str, Path], apps: List[Application]) -> None:
     """Write all applications. Writes a temporary file first and then swaps it in, so a crash
     halfway through cannot leave a half-written applications file."""
