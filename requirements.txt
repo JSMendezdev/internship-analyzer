@@ -6,4 +6,5 @@ anthropic==0.125.0
 pydantic==2.14.3
 PyYAML==6.0.3
 python-dotenv==1.2.4
+pypdf==7.2.0  # reads PDF résumés and postings for the tracker; added 2026-12-02, pip-audit clean
 pytest==9.2.0

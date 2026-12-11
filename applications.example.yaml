@@ -1,0 +1,39 @@
+# Fictional example of the application tracker's file. Copy it to applications.yaml
+# (git-ignored) or let `python -m analyzer.track add ...` create that file for you.
+# Status must be one of: draft, submitted, under_review, assessment, interview,
+# offer, rejected, withdrawn, no_response.
+applications:
+- company: Example Robotics
+  role: Software Engineering Intern
+  status: interview
+  job_id: R-1001
+  link: https://example.com/careers/R-1001
+  date_applied: 2026-10-01
+  last_checked: 2026-11-20
+  notes: Phone screen went well; onsite scheduled.
+  resume_sent: resume_v2.pdf
+  report: output/example-robotics.json
+  history:
+  - status: submitted
+    date: 2026-10-01
+  - status: under_review
+    date: 2026-10-10
+  - status: interview
+    date: 2026-11-05
+- company: Sample Bank
+  role: Technology Intern
+  status: rejected
+  date_applied: 2026-09-15
+  last_checked: 2026-10-20
+  resume_sent: resume_v1.pdf
+  history:
+  - status: submitted
+    date: 2026-09-15
+  - status: assessment
+    date: 2026-09-25
+  - status: rejected
+    date: 2026-10-20
+- company: Placeholder Labs
+  role: Data Intern
+  status: draft
+  notes: Waiting for a referral before applying.

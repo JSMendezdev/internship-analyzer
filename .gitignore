@@ -16,3 +16,9 @@ profile.yaml
 
 # OS
 .DS_Store
+
+# Application tracker (where you applied and the outcomes; keep local)
+applications.yaml
+tracker_settings.yaml
+# Saved copies of résumés and postings you sent (personal details; keep local)
+application_files/
