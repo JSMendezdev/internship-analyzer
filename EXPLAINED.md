@@ -1,4 +1,4 @@
-# EXPLAINED: `llm.py`, `extract.py` and `match.py`
+# EXPLAINED: `llm.py`, `extract.py`, `match.py`, the gaps report and the application tracker
 
 Written for someone who knows Python, Java and C++ but has not used the Anthropic SDK or Pydantic. Everything is described by function name, so the text stays correct as the code moves.
 
@@ -166,6 +166,7 @@ The main function. Its `llm_call` parameter defaults to the real API function bu
 - `missing` is accepted as is.
 - `matched` or `partial` needs an `evidence_id` that is a real key in your profile; otherwise it becomes `missing`.
 - **New:** a `matched` verdict also needs a quote that passes `_quote_in_item`. If not, it is **downgraded to `partial`** (not `missing`, because the cited item is real and related). The reason is prefixed "Downgraded from matched" and `method` is `"validation"`, so the report shows what happened.
+- **v1.0:** a `matched` verdict whose real quote shares no content word with the requirement is also downgraded to `partial` (`quote_states_requirement`). Content words are the words left after dropping filler such as "experience" or "strong", lowercased, put through the alias table and cut to a rough root ("tests", "testing" → "test"). This catches outside knowledge: "version control systems" from the quote "Git".
 - A requirement the model skipped becomes `missing`.
 
 *Without this pass:* the model could cite `projects[99]`, or claim "explicit" with no proof, and still get credit.
@@ -173,12 +174,84 @@ The main function. Its `llm_call` parameter defaults to the real API function bu
 **Return.** Rebuilds the results in the original requirement order. Each result records its `method` ("token", "model" or "validation") so you can see who decided it, and verified quotes are saved as `evidence_quote`.
 
 **Known gaps:**
-- A quote check proves wording is real, not that it states the requirement.
-- On the live run after this change, the model followed the stricter prompt by itself, so the code downgrade did not trigger. It is covered by tests only, not seen live.
+- The quote checks prove wording is real and shares a word with the requirement, not that it fully states it.
+- The word-sharing check has triggered on a real run ("Teamwork" from the quote "team collaboration", a strict false negative). The older quote-is-real downgrade has not triggered live.
 - The stricter rule has a cost: a requirement such as "Teamwork" is `partial` even when the profile lists a near-synonym. That is the rule working as asked, but it is a conservative result.
 - "Partial" is still a judgement call, and matching varies from run to run even with a cached extraction.
 
 ---
+
+## Application status tracker (`applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`)
+
+The analyzer says which postings fit. The tracker records what happened after you applied. It is plain record-keeping: no API calls, no logins to employer portals (each portal has its own sign-in, and automated logins usually break the site's terms), and no new libraries. You type in what you saw.
+
+### `analyzer/applications.py`: the data and the file
+
+- **`AppStatus` and `STATUSES`:** the fixed list of statuses (`draft`, `submitted`, `under_review`, `assessment`, `interview`, `offer`, `rejected`, `withdrawn`, `no_response`). It is a `Literal`, the same trick `models.py` uses, so Pydantic refuses any other word.
+- **`Application`:** one entry: company, role, job ID, link, date applied, status, date last checked, notes, resume file sent, and an optional path to the posting's analyzer report (so fit and outcome can be compared later).
+- **`history`:** every status the application has had, with the date. **Why:** with only the current status, "interview" could mean you went through every stage or skipped the coding test. The history lets the progress bar tell a reached stage from a skipped one, and lets the no-response rule know when the status last changed.
+- **`load_applications(path)`:** reads the file with `yaml.safe_load` (which only builds plain data, never runs code hidden in the file). A missing file means "no applications yet". Every bad entry is reported at once, by number and company, e.g. `entry 1 (Acme): status: unknown status 'pending'; allowed: draft, submitted, ...`.
+- **`save_applications(path, apps)`:** writes a temporary file and then swaps it in. **Why:** if the program is stopped halfway, you still have the old file rather than half a file. Saving rewrites the file, so comments you typed into `applications.yaml` by hand are not kept.
+- **Privacy:** the real `applications.yaml` is git-ignored, because it shows where you applied and the outcomes. Only the fictional `applications.example.yaml` is committed, and the tests only ever use test data.
+
+### `analyzer/tracker.py`: the progress bar and the rules
+
+- **`progress_bar(app)`:** five stages, Submitted → Under review → Assessment → Interview → Offer, like a delivery tracker. `●` = reached, `○` = not reached or skipped, `✕` = rejected or withdrawn at that stage (the bar stops there). A date applied counts as Submitted, so a hand-written entry with no history still draws sensibly.
+
+  ```
+  #2  Sample Bank · Technology Intern
+      ● Submitted ─ ○ Under review ─ ✕ Assessment
+      Rejected · last checked 2026-10-20
+  ```
+
+  **Why plain characters:** no library needed, and tests can compare the output letter for letter.
+- **Numbers (`#2`):** each entry's number is its place in the file. Entries are never deleted, so the number never changes, and `update 2 ...` always means the same application even when a filter hides others.
+- **`is_archived(app, settings)`:** when archiving is on, `rejected`, `withdrawn` and `no_response` entries are "archived". **Why worked out from the status instead of stored:** nothing has to be moved, nothing can be lost, and turning the setting off brings every one of them straight back.
+- **`apply_no_response_rule(apps, settings, today)`:** if the rule is on, an application that is waiting (`submitted`, `under_review`, `assessment` or `interview`) and whose status has not changed for N weeks becomes `no_response`. **Why count from the last status change, not the last check:** looking at the portal and seeing nothing new is exactly the "no response" case. Drafts, offers and closed applications are left alone. It runs when you list, and the change is saved and printed so it never happens silently.
+
+### `analyzer/tracker_settings.py`: asked once
+
+- **`TrackerSettings`:** `archive_closed` (default off), `show_archived_count` (default on), `no_response_rule` (default off) and `no_response_weeks` (default 6). A misspelled setting name is an error rather than being silently ignored.
+- **`load_or_create_settings(path, ask)`:** the first time, if you are at the keyboard, it asks ("When an application is rejected or withdrawn, move it off your main list into an archive? Nothing is deleted.") and saves your answers to `tracker_settings.yaml` (git-ignored) with a comment above each line. If nobody is at the keyboard (tests, scripts), it saves the defaults. Edit the file to change your mind, or delete it to be asked again. **Why defaults off:** nothing moves or changes status unless you said so.
+
+### `analyzer/track.py`: the commands
+
+- `add`, `update NUMBER STATUS [--note ...]`, `list [--status S ...] [--archived]`. `update` also sets "last checked" to today; updating to the same status just records that you checked.
+- **Filters:** `--status offer` shows only offers; repeat it to show several. Asking for a status by name shows matches even if they are archived, since you asked for them.
+- **How it is tested:** `main()` takes `today` and `ask` as parameters, the same idea as passing a fake API function: tests fix the date and the answers, so the output is the same every run.
+
+## Saved copies and "why was I invited?" (`snapshots.py`, `documents.py`, `why.py`)
+
+Before an interview you need to know exactly what the employer saw, and the tracker only stored the résumé's file name.
+
+### `analyzer/snapshots.py`: exact copies you can trust
+- **What:** `--resume` and `--posting` copy the file into `application_files/resumes/` or `postings/`, and the entry records the original location, the size, the date and a SHA-256 fingerprint.
+- **Why a fingerprint as the file name:** a fingerprint is a long code computed from the file's bytes; any change to the file gives a different code. Naming the copy by it means two different files can never overwrite each other, the same résumé sent to five jobs is stored once, and `show` can tell whether your original was edited since (it compares fingerprints).
+- **Why check before every read:** `applications.yaml` can be edited by hand, so the recorded path isn't trusted. A copy is read only if it is inside `application_files/`, isn't a link, and still has its recorded fingerprint. This stops a typo or a planted path (for example `../.env`) from sending the wrong file to the API.
+- **Same input rules as the analyzer:** links are refused (a link can point anywhere, such as `.env`), only regular PDF, `.txt` or `.md` files up to 5 MB are copied, and copies are readable only by you (file mode 600). The folder is git-ignored because résumés hold personal details.
+
+### `analyzer/documents.py`: getting text out
+- **Library choice: `pypdf`.** Résumés and saved postings are usually PDFs. `pypdf` is widely used, pure Python (no other programs to install) and has no dependencies of its own. It is pinned to an exact version that `pip-audit` reported clean. The alternative, converting every file to text by hand, is easy to forget.
+- **Limits:** 20 pages and 100,000 characters, the same text ceiling as a posting, so a wrong file fails fast with a clear message instead of costing credits.
+- **Contact details removed:** email addresses and phone numbers are replaced with `[email]` and `[phone]` before anything is sent. Matching skills never needs them.
+
+### `analyzer/why.py`: the comparison
+- **Reuses the analyzer, with the résumé as the profile.** The posting goes through the same extraction (cached by the saved posting's fingerprint) and the same three-pass matching. The only new part is turning résumé text into citable lines.
+- **Splitting the résumé:** each line becomes an item (`résumé line 7`). A PDF breaks a long bullet across lines, so a line that continues an unfinished bullet is joined back to it; otherwise a quote that crosses the break could never be checked. A line like `Languages: Python, SQL, Java` gives labeled terms, so exact skill names match in code without asking the model.
+- **Never inventing reasons:** the model is not asked to write a story about why you were picked. The report is built by code from verified matches: "likely stood out" lists only requirements your résumé states, each with the line it relies on; a "matched" verdict whose quote isn't really in that line is downgraded to "partly shown", exactly as in the analyzer. The report says plainly that it compares documents and is not the employer's reason.
+- **Ranking:** required items first, then preferred, then tech stack, then duties, because a posting's "required" list is what screeners check first.
+- **Cost:** one call to extract the posting (then cached) and at most one to match the rest; exact skill names cost nothing.
+- **How it is tested:** fictional résumés and postings only, a fake model, and a small PDF built inside the test. Each safety check (links, paths outside the folder, altered copies, contact removal, bullet joining) was switched off in a throwaway copy to confirm a test fails without it.
+
+---
+
+## v1.0 additions (`gaps.py`, and small changes elsewhere)
+
+
+- **`analyzer/gaps.py`:** reads every `output/*.json` report (skipping `*.extraction.json` and failed reports), keeps `missing` and `partial` results in the skill categories, groups them by `canonical()` so spellings merge through the alias table, and sorts by postings missing it, then postings requiring it, then postings showing it partly. A posting where a requirement is both missing and partial counts as missing. No API calls, and nothing is written.
+- **`llm.py` / `cli.py`:** `LLMFatalError` (a subclass of `LLMError`) is raised for a missing key or a 401. `analyze_folder` writes that posting's failed report and returns 1 at once, printing how many postings were not attempted. Other errors still let the run continue.
+- **`profile.py`:** `certifications` entries (a string, or a mapping with `name`) become `certifications[N]` items whose whole name is a token-match term.
+- **`applications.py` / `track.py`:** `find_duplicate` compares company and job ID (or company and role when either side has no ID), ignoring case and extra spaces; `add` refuses a duplicate unless `--allow-duplicate`. Saving uses a YAML dumper with aliases turned off, so no `&id001` markers.
 
 ## Five questions a reviewer might ask
 

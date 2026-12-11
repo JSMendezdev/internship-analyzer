@@ -1,6 +1,6 @@
 # Internship Posting Analyzer
 
-**Status: MVP v0.1.** A small Python command-line tool that reads internship postings and checks each requirement against your own profile.
+**Status: v1.0.** A small Python command-line tool that reads internship postings and checks each requirement against your own profile, ranks your most common skill gaps, and tracks the applications you send.
 
 For every posting it:
 
@@ -44,7 +44,81 @@ Each posting prints a one-line summary and writes `output/<name>.json` containin
 
 To use your own data, edit `profile.yaml` and put one posting per `.txt` file in `postings/`.
 
-If a posting fails (network problem, rate limit, bad key, a model refusal or a cut-off reply), its report becomes `{"posting": ..., "status": "failed", "error": "<one-line reason>"}` and the run continues. The exit code is 1 if any posting failed.
+If a posting fails (network problem, rate limit, a model refusal or a cut-off reply), its report becomes `{"posting": ..., "status": "failed", "error": "<one-line reason>"}` and the run continues. A missing or wrong API key would fail every posting the same way, so the run stops after the first and says how many were not attempted. The exit code is 1 if any posting failed.
+
+Entries under `certifications:` in `profile.yaml` can be cited as evidence like skills and projects.
+
+## What should I learn next?
+
+```bash
+.venv/bin/python -m analyzer.gaps
+```
+
+Reads the reports already in `output/` (no API calls, changes nothing) and ranks requirements by how many postings are missing them, then how many require them, then how many show them only partly. Spellings are grouped with the alias table (JS = JavaScript; Java stays separate). Options: `--top N` (default 15), `--include-responsibilities` (also rank duties such as "write unit tests"), `--out DIR`.
+
+## Track your applications
+
+A separate command records where you applied and what happened. No portal logins: you type in what you saw. Only `why` (below) makes API calls. Your data goes in `applications.yaml`, which is git-ignored; `applications.example.yaml` is a fictional example.
+
+```bash
+.venv/bin/python -m analyzer.track add --company "Acme" --role "SWE Intern" --job-id R-1 \
+    --resume ~/Documents/resume_v2.pdf --posting ~/Downloads/acme-posting.pdf
+.venv/bin/python -m analyzer.track update 1 interview --note "Phone screen Friday"
+.venv/bin/python -m analyzer.track list
+```
+
+`add` options: `--status` (default `submitted`), `--job-id`, `--link`, `--applied YYYY-MM-DD` (default today, none for drafts), `--resume FILE`, `--posting FILE`, `--report` (path to that posting's analyzer report), `--notes`. Adding the same application twice (same company and job ID, or same company and role when there is no job ID) is refused with the existing entry's number; `--allow-duplicate` overrides. `update` sets the new status and today's "last checked" date; `--note` adds a dated line to the notes. Each application keeps its `#number` (its place in the file), and nothing is ever deleted.
+
+Statuses: `draft`, `submitted`, `under_review`, `assessment`, `interview`, `offer`, `rejected`, `withdrawn`, `no_response`. Anything else is refused with an error.
+
+`list` draws a progress bar per application:
+
+```
+#1  Example Robotics · Software Engineering Intern · job R-1001
+    ● Submitted ─ ● Under review ─ ○ Assessment ─ ● Interview ─ ○ Offer
+    Interview · last checked 2026-11-20
+
+#2  Sample Bank · Technology Intern
+    ● Submitted ─ ○ Under review ─ ✕ Assessment
+    Rejected · last checked 2026-10-20
+```
+
+`●` reached, `○` not reached or skipped, `✕` rejected or withdrawn at that stage.
+
+- `list --status offer` shows one status; repeat `--status` for several.
+- `list --archived` shows the archive.
+
+**Settings** (`tracker_settings.yaml`, git-ignored) are asked the first time you run the tracker, or created with defaults if it is not run from a terminal. Edit the file to change them, or delete it to be asked again:
+- `archive_closed` (default `false`): move `rejected`, `withdrawn` and `no_response` applications off the main list into the archive view.
+- `show_archived_count` (default `true`): print how many are archived under the main list.
+- `no_response_rule` (default `false`) and `no_response_weeks` (default `6`): when you list, mark an application `no_response` if it is still waiting (submitted, under review, assessment or interview) and its status has not changed for that many weeks. Each change is printed and saved.
+
+### Saved résumé and posting copies
+
+`--resume` and `--posting` save an **exact copy** of each file (PDF, `.txt` or `.md`, up to 5 MB) in `application_files/` next to `applications.yaml`. That folder is git-ignored, and the copies are readable only by you. Each copy is named by its SHA-256 fingerprint, so editing your original later can't change what is on record, and the same résumé sent to several jobs is stored once. Links (symlinks) are refused. If `--resume` names a file that doesn't exist, only the name is recorded, as before.
+
+```bash
+.venv/bin/python -m analyzer.track attach 1 --resume resume_v2.pdf --posting acme-posting.pdf   # add to an existing entry
+.venv/bin/python -m analyzer.track show 1   # everything about #1, where its copies are, and whether your originals changed
+```
+
+### Why was I invited?
+
+```bash
+.venv/bin/python -m analyzer.track why 1
+```
+
+Compares #1's saved posting with the saved résumé, using the analyzer's own steps with your résumé in place of `profile.yaml` (the résumé is what the employer saw). It prints how many required and preferred items your résumé clearly shows, then:
+- **Likely stood out:** requirements your résumé states, required items first, each with the résumé line it relies on;
+- **Partly shown:** related but not stated, so be ready to explain;
+- **Not on your résumé:** gaps to prepare an honest answer for;
+- **Check yourself:** eligibility conditions, never matched.
+
+Every "stood out" point cites a résumé line, and code checks that any quoted words really are in that line; no summary is written by the model, so nothing is invented. It is a comparison of two documents, not the employer's stated reason. Email addresses and phone numbers are removed from the résumé text before it is sent. Costs one or two API calls; the posting's extraction is cached in `application_files/cache/`.
+
+Use `--file` and `--settings` to point at other files. Saving rewrites `applications.yaml`, so comments typed into it by hand are not kept.
+
+
 
 ## Run the tests
 
@@ -52,11 +126,11 @@ If a posting fails (network problem, rate limit, bad key, a model refusal or a c
 .venv/bin/python -m pytest
 ```
 
-71 tests. They use fakes in place of the API, so they need no key and cost nothing.
+171 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
-- **The model cannot make up skills.** Every profile item has an ID such as `projects[0]`. To call a requirement `matched`, the model must cite an ID and quote the item's exact words. Code checks the ID exists and the quote really appears in that item; if not, the verdict is downgraded.
+- **The model cannot make up skills.** Every profile item has an ID such as `projects[0]`. To call a requirement `matched`, the model must cite an ID and quote the item's exact words. Code checks the ID exists, the quote really appears in that item, and the quote shares a meaningful word with the requirement (so "version control systems" is not matched by the skill "Git"); if not, the verdict is downgraded.
 - **Exact matches are decided by code, not the model.** Whole-word comparison with an explicit alias table runs first, so "Java" can never match "JavaScript", and easy matches cost nothing.
 - **One batched model call per posting** for everything code could not settle, instead of one call per requirement.
 - **Structured output.** The API is asked for a fixed data shape (Pydantic models), so there is no fragile parsing of free text.
@@ -69,7 +143,7 @@ If a posting fails (network problem, rate limit, bad key, a model refusal or a c
 ## Known limits
 
 - Results vary. A fresh extraction of the same posting can produce a noticeably different requirement list, and borderline matches can change between runs.
-- Code proves the quoted evidence is real, not that it actually supports the requirement.
+- Code proves the quoted evidence is real and shares a word with the requirement, not that it fully supports it. The word check is strict, so a real match worded differently ("teamwork" vs "team collaboration") scores `partial`.
 - Strict matching is conservative: a near-synonym in your profile scores `partial`.
 - Eligibility items come from the model's reading and can be missed or over-included.
 - There is no overall fit score, only counts.
@@ -85,4 +159,7 @@ If a posting fails (network problem, rate limit, bad key, a model refusal or a c
 - `analyzer/match.py`: matching, the batched model call, evidence and quote validation
 - `analyzer/profile.py`, `analyzer/models.py`: profile loading and data shapes
 - `analyzer/cli.py`: the command-line entry point
-- `tests/`: 71 tests, no API calls
+- `analyzer/gaps.py`: the skills-gap report across all postings
+- `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
+- `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
+- `tests/`: 171 tests, no API calls
