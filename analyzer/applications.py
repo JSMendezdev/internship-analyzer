@@ -110,12 +110,20 @@ def load_applications(path: Union[str, Path]) -> List[Application]:
     return apps
 
 
+class _NoAliasDumper(yaml.SafeDumper):
+    """Writes repeated values out in full. The default dumper turns a date used twice into
+    `&id001` ... `*id001` markers, which are valid YAML but confusing to edit by hand."""
+
+    def ignore_aliases(self, data):
+        return True
+
+
 def save_applications(path: Union[str, Path], apps: List[Application]) -> None:
     """Write all applications. Writes a temporary file first and then swaps it in, so a crash
     halfway through cannot leave a half-written applications file."""
     path = Path(path)
     data = {"applications": [a.model_dump(exclude_none=True) for a in apps]}
-    text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+    text = yaml.dump(data, Dumper=_NoAliasDumper, sort_keys=False, allow_unicode=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".applications-")
     try:
         with os.fdopen(fd, "w") as f:

@@ -400,3 +400,10 @@ def test_why_without_saved_files_explains_how_to_attach(tmp_path, capsys):
     run(tmp_path, "add", "--company", "Acme", "--role", "R")
     assert run(tmp_path, "why", "1") == 1
     assert "track attach NUMBER --posting FILE --resume FILE" in capsys.readouterr().err
+
+
+def test_saved_file_has_no_yaml_anchors(tmp_path):
+    run(tmp_path, "add", "--company", "Acme", "--role", "R")  # same date in three fields
+    text = (tmp_path / "apps.yaml").read_text()
+    assert "&id" not in text and "*id" not in text
+    assert text.count("2026-11-30") == 3
