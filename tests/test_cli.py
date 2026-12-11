@@ -196,3 +196,22 @@ def test_deadlines_and_program_dates_are_listed_with_eligibility_and_not_matched
     assert "check yourself [program_dates]: Option 2: June 7, 2027" in shown
     with pytest.raises(ValidationError):  # kinds are a closed list
         EligibilityItem(kind="salary", text="x")
+
+
+def test_bad_key_stops_the_run_after_the_first_posting(tmp_path, capsys):
+    from analyzer.llm import LLMFatalError
+
+    calls = []
+
+    def bad_key(system, user, schema):
+        calls.append(user)
+        raise LLMFatalError("Authentication failed; check ANTHROPIC_API_KEY in .env.")
+
+    postings, profile, out = setup(tmp_path)
+    for name in ("a", "b", "c"):
+        (postings / f"{name}.txt").write_text(f"posting {name}")
+    assert analyze_folder(postings, profile, out, bad_key) == 1
+    assert len(calls) == 1  # no request for b or c
+    assert "Authentication failed" in json.loads((out / "a.json").read_text())["error"]
+    assert not (out / "b.json").exists()
+    assert "2 posting(s) not attempted" in capsys.readouterr().out

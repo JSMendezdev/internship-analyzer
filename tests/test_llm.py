@@ -121,3 +121,20 @@ def test_success_returns_parsed_output_and_sends_the_expected_request(monkeypatc
     assert fake.kwargs["system"] == "the system"
     assert fake.kwargs["messages"] == [{"role": "user", "content": "the user"}]
     assert fake.kwargs["output_format"] is Shape
+
+
+def test_only_a_bad_key_is_fatal(monkeypatch):
+    use_fake(monkeypatch, error=status_error(anthropic.AuthenticationError, 401))
+    with pytest.raises(llm.LLMFatalError):
+        llm.parse_structured("sys", "user", Shape)
+    use_fake(monkeypatch, error=status_error(anthropic.RateLimitError, 429))
+    with pytest.raises(llm.LLMError) as caught:
+        llm.parse_structured("sys", "user", Shape)
+    assert not isinstance(caught.value, llm.LLMFatalError)  # a rate limit may clear; keep going
+
+
+def test_missing_key_is_fatal(monkeypatch):
+    monkeypatch.setattr(llm, "load_dotenv", lambda: None)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(llm.LLMFatalError, match="not set"):
+        llm._client()

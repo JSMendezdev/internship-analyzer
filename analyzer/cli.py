@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable, List, Optional
 
 from analyzer.extract import extract_cached
-from analyzer.llm import LLMError, parse_structured, redact_secrets
+from analyzer.llm import LLMError, LLMFatalError, parse_structured, redact_secrets
 from analyzer.match import match_posting
 from analyzer.profile import load_profile
 
@@ -62,18 +62,26 @@ def analyze_folder(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     failures = 0
-    for path in files:
+    for n, path in enumerate(files):
         try:
             _check_posting_file(path)
             extraction, from_cache = extract_cached(
                 path.read_text(), out_dir / f"{path.stem}.extraction.json", llm_call
             )
             results = match_posting(extraction, profile, llm_call)
-        except Exception as exc:  # one bad posting should not stop the run
+        except Exception as exc:  # one bad posting should not stop the run...
             failures += 1
             message = _failure_message(exc)
             report = {"posting": path.name, "status": "failed", "error": message}
             print(f"{path.name}: FAILED - {message}")
+            if isinstance(exc, LLMFatalError):
+                # ...but a missing or wrong key fails every request the same way, so stop here
+                # rather than send one doomed request per posting.
+                (out_dir / f"{path.stem}.json").write_text(json.dumps(report, indent=2))
+                left = len(files) - n - 1
+                if left:
+                    print(f"Stopped: the same error would repeat; {left} posting(s) not attempted.")
+                return 1
         else:
             counts = Counter(r.status for r in results)
             report = {

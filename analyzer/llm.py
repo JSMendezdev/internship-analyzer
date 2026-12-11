@@ -19,6 +19,10 @@ class LLMError(RuntimeError):
     pass
 
 
+class LLMFatalError(LLMError):
+    """An error that will repeat for every request (no key, wrong key), so a run should stop."""
+
+
 _KEY_SHAPE = re.compile(r"sk-ant-[A-Za-z0-9_\-]+")
 
 
@@ -34,7 +38,7 @@ def redact_secrets(text: str) -> str:
 def _client() -> anthropic.Anthropic:
     load_dotenv()
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise LLMError("ANTHROPIC_API_KEY is not set. Copy .env.example to .env and add your key.")
+        raise LLMFatalError("ANTHROPIC_API_KEY is not set. Copy .env.example to .env and add your key.")
     return anthropic.Anthropic()
 
 
@@ -71,7 +75,8 @@ def parse_structured(system: str, user: str, schema: Type[T]) -> T:
         )
     except anthropic.APIError as exc:
         # The SDK has already retried transient failures twice; what reaches here is final.
-        raise LLMError(_api_error_message(exc)) from exc
+        error = LLMFatalError if isinstance(exc, anthropic.AuthenticationError) else LLMError
+        raise error(_api_error_message(exc)) from exc
     if response.stop_reason == "refusal":
         raise LLMError("The model declined this request.")
     if response.stop_reason == "max_tokens":
