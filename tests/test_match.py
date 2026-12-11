@@ -222,3 +222,34 @@ def test_eligibility_items_are_never_matched_or_sent_to_the_model():
     results = match_posting(ex, PROFILE, fake)
     assert len(results) == 1
     assert fake.calls == []  # "Python" matched by token; eligibility text never reached a model
+
+
+GIT_PROFILE = [ProfileItem(id="skills[0]", text="Git", terms=["Git"])]
+
+
+def test_real_quote_that_names_something_else_is_downgraded():
+    # Seen live on a real posting: "version control systems" matched from the quote "Git" using
+    # outside knowledge. The quote is real but does not state the requirement.
+    fake = FakeLLM(ModelJudgements(judgements=[ModelJudgement(
+        requirement_index=0, status="matched", evidence_id="skills[0]", evidence_quote="Git",
+        reason="Git is a version control system")]))
+    [result] = match_posting(extraction(preferred_skills=["version control systems"]), GIT_PROFILE, fake)
+    assert (result.status, result.method) == ("partial", "validation")
+    assert result.evidence_id == "skills[0]"
+    assert "shares no words" in result.reason
+
+
+def test_quote_sharing_a_word_with_the_requirement_is_kept():
+    fake = FakeLLM(ModelJudgements(judgements=[ModelJudgement(
+        requirement_index=0, status="matched", evidence_id="skills[0]", evidence_quote="Git",
+        reason="r")]))
+    [result] = match_posting(extraction(preferred_skills=["Experience using Git workflows"]), GIT_PROFILE, fake)
+    assert (result.status, result.method) == ("matched", "model")
+
+
+def test_filler_words_alone_do_not_count_as_shared():
+    from analyzer.match import quote_states_requirement
+
+    assert not quote_states_requirement("strong experience with Git", "strong experience with Docker")
+    assert quote_states_requirement("wrote unit tests", "Testing")  # tests/testing share a stem
+    assert quote_states_requirement("JS", "JavaScript")  # aliases count

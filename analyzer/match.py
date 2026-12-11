@@ -2,7 +2,9 @@
 
 Pass 1 (code): whole-token equality against labeled profile terms.
 Pass 2 (model): every still-unresolved requirement for the posting, in ONE batched call.
-Pass 3 (code): validate each model verdict; anything without a real profile ID becomes missing.
+Pass 3 (code): validate each model verdict; anything without a real profile ID becomes missing,
+and a "matched" verdict is kept only if its quote is real AND shares a content word with the
+requirement (so "version control systems" cannot be matched by the quote "Git").
 """
 
 import re
@@ -17,9 +19,47 @@ from analyzer.models import (
     ProfileItem,
     Requirement,
 )
-from analyzer.tokens import canonical, find_token_match
+from analyzer.tokens import ALIASES, canonical, find_token_match, tokenize
 
 MIN_QUOTE_CHARS = 3
+
+# Words that say nothing about WHICH skill is meant. A quote that shares only these with the
+# requirement ("experience", "strong", "with") does not state that requirement.
+FILLER_WORDS = frozenset(
+    """a an and or the of in on to for with by as at from into using use via etc is are be
+    experience experienced knowledge knowledgeable skill skills ability able strong solid good
+    excellent proficiency proficient familiarity familiar understanding basic working work
+    including related relevant other one more least plus year years""".split()
+)
+
+
+def _stem(word: str) -> str:
+    """A deliberately crude stem so "tests"/"testing"/"tested" all become "test"."""
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
+
+
+def content_words(text: str) -> set:
+    """The words of `text` that name something, normalized for comparison."""
+    words = set()
+    for token in tokenize(text):
+        token = ALIASES.get(token, token)
+        if token in FILLER_WORDS or len(token) < 2:
+            continue
+        words.add(_stem(token))
+    return words
+
+
+def quote_states_requirement(quote: str, requirement: str) -> bool:
+    """True if the quote shares at least one content word with the requirement.
+
+    This is a floor, not a proof: it cannot tell that a quote fully states a requirement, but it
+    reliably catches the case seen live, where the model matched a general requirement to a
+    specific skill using outside knowledge ("version control systems" from "Git").
+    """
+    return bool(content_words(quote) & content_words(requirement))
 
 SYSTEM = """You compare internship requirements to a candidate profile.
 For each requirement, return one judgement with:
@@ -126,6 +166,11 @@ def match_posting(
                     # "matched" needs a verifiable quote; otherwise it is inference at best.
                     status, method = "partial", "validation"
                     reason = f"Downgraded from matched: no exact quote from {item.id} states this. {j.reason}"
+                elif status == "matched" and not quote_states_requirement(quote, req.text):
+                    # A real quote that names something else is outside knowledge, not evidence.
+                    status, method = "partial", "validation"
+                    reason = (f"Downgraded from matched: the quote {quote!r} shares no words with the "
+                              f"requirement, so {item.id} does not state it. {j.reason}")
                 results[idx] = MatchResult(
                     category=req.category,
                     requirement=req.text,
