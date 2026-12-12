@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Internship Analyzer{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="28" height="28">
+        <span>Internship Analyzer</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="{{ url_for('dashboard') }}" {% if nav == 'applications' %}aria-current="page"{% endif %}>Applications</a>
+        <a href="{{ url_for('postings') }}" {% if nav == 'postings' %}aria-current="page"{% endif %}>Postings</a>
+        <a href="{{ url_for('gaps') }}" {% if nav == 'gaps' %}aria-current="page"{% endif %}>Skills gaps</a>
+        <a href="{{ url_for('settings_page') }}" {% if nav == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+      </nav>
+      <p class="sidebar-note">Runs only on this computer. Your data stays in this project's folder.</p>
+    </aside>
+    <main id="main">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Postings · Internship Analyzer{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Postings</h1><p class="sub">Each posting's requirements, checked against your profile.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('posting_form') }}">Analyze a posting</a>
+</header>
+{% if rows %}
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th>Posting</th><th class="num">Matched</th><th class="num">Partial</th><th class="num">Missing</th><th>Fit at a glance</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('posting_detail', name=row.name) }}">{{ row.name }}</a></td>
+        {% if row.state == 'analyzed' %}
+        <td class="num">{{ row.summary.matched }}</td><td class="num">{{ row.summary.partial }}</td><td class="num">{{ row.summary.missing }}</td>
+        <td class="meter-cell">{{ ui.meter(row.summary, row.total) }}</td>
+        {% elif row.state == 'failed' %}
+        <td colspan="4"><span class="warn">Last analysis failed:</span> {{ row.error }}</td>
+        {% else %}
+        <td colspan="4" class="hint">Not analyzed yet</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="hint legend"><span class="key key-matched"></span> Matched: your profile states it <span class="key key-partial"></span> Partial: related, not stated <span class="key key-missing"></span> Missing</p>
+{% else %}
+<div class="empty"><h2>No postings yet</h2><p>Paste a posting's text to see how it compares with your profile.</p><a class="btn btn-primary" href="{{ url_for('posting_form') }}">Analyze a posting</a></div>
+{% endif %}
+{% endblock %}

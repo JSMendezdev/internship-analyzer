@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ a.company }} · Internship Analyzer{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('dashboard') }}">Applications</a> / #{{ number }}</nav>
+<header class="page-head">
+  <div>
+    <h1>{{ a.company }}</h1>
+    <p class="sub">{{ a.role }}</p>
+  </div>
+  {{ ui.badge(a.status) }}
+</header>
+
+<section class="panel">
+  {{ ui.stepper(steps) }}
+  <dl class="facts">
+    {% if a.job_id %}<div><dt>Job ID</dt><dd class="mono">{{ a.job_id }}</dd></div>{% endif %}
+    {% if a.date_applied %}<div><dt>Applied</dt><dd>{{ a.date_applied.isoformat() }}</dd></div>{% endif %}
+    <div><dt>Last checked</dt><dd>{{ a.last_checked.isoformat() if a.last_checked else 'never' }}</dd></div>
+    {% if a.link and (a.link.startswith('https://') or a.link.startswith('http://')) %}
+    <div><dt>Posting link</dt><dd><a href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Open posting</a></dd></div>
+    {% endif %}
+  </dl>
+</section>
+
+<div class="columns">
+  <section class="panel">
+    <h2>Update</h2>
+    <form class="form" method="post" action="{{ url_for('application_update', number=number) }}">
+      {{ ui.csrf() }}
+      <label>Status
+        <select name="status">
+          {% for s in STATUSES %}<option value="{{ s }}" {% if a.status == s %}selected{% endif %}>{{ LABELS[s] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Add a note (optional)
+        <textarea name="note" rows="2" maxlength="2000" placeholder="What did you see or do?"></textarea>
+      </label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Save update</button></div>
+      <p class="hint">Saving also sets “last checked” to today.</p>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Saved files</h2>
+    <ul class="files">
+      {% for f in files %}
+      <li>
+        <div>
+          <strong>{{ f.label }}</strong>
+          {% if f.snap %}
+            <span class="file-name">{{ f.name }}</span>
+            <span class="hint">Saved {{ f.snap.saved_on.isoformat() }} · {{ '{:,}'.format(f.snap.size) }} bytes{% if f.state != 'intact' %} · <span class="warn">{{ f.state }}</span>{% endif %}</span>
+          {% else %}
+            <span class="hint">None saved</span>
+          {% endif %}
+        </div>
+        {% if f.snap and f.state == 'intact' %}<a class="btn btn-small" href="{{ url_for('application_file', number=number, kind=f.kind) }}" target="_blank" rel="noopener">View</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <form class="form" method="post" action="{{ url_for('application_attach', number=number) }}" enctype="multipart/form-data">
+      {{ ui.csrf() }}
+      <label>Résumé you sent <input name="resume" type="file" accept=".pdf,.txt,.md"></label>
+      <label>The posting <input name="posting" type="file" accept=".pdf,.txt,.md"></label>
+      <div class="actions"><button class="btn" type="submit">Save files</button></div>
+    </form>
+  </section>
+</div>
+
+{% if a.notes %}
+<section class="panel">
+  <h2>Notes</h2>
+  <p class="pre-line">{{ a.notes }}</p>
+</section>
+{% endif %}
+
+<section class="panel" id="why">
+  <div class="panel-head">
+    <div>
+      <h2>What may have stood out</h2>
+      <p class="hint">Compares the saved posting with the saved résumé. It is a comparison of two documents, not the employer's stated reason.</p>
+    </div>
+    {% if can_why %}
+    <form method="post" action="{{ url_for('application_why', number=number) }}#why" data-busy="Comparing…">
+      {{ ui.csrf() }}
+      <button class="btn" type="submit">{{ 'Run again' if why else 'Run comparison' }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if not can_why %}
+    <p class="hint">Save both the résumé and the posting above to use this.</p>
+  {% elif not why %}
+    <p class="hint">Uses the Anthropic API (one or two calls, billed to your key). Email addresses and phone numbers are removed from the résumé first.</p>
+  {% else %}
+    <div class="stats stats-small">
+      {% for cat, pair in why.counts().items() %}
+      <div class="stat"><span class="stat-num">{{ pair[0] }}<span class="of"> of {{ pair[1] }}</span></span><span class="stat-label">{{ CATEGORY_TITLES[cat] }}</span></div>
+      {% endfor %}
+    </div>
+    {% for title, status, with_evidence in [('Likely stood out', 'matched', true), ('Partly shown: be ready to explain', 'partial', true), ('Not on your résumé: prepare an honest answer', 'missing', false)] %}
+    <h3>{{ title }}</h3>
+    {% set picked = why.by(status) %}
+    {% if picked %}
+    <ul class="results">
+      {% for r in picked %}
+      <li>
+        <div class="result-main">{{ ui.verdict(r.status) }} <span>{{ r.requirement }}</span> <span class="tag">{{ CATEGORY_TITLES[r.category] }}</span></div>
+        {% if with_evidence and (r.evidence_quote or r.evidence_text) %}<p class="evidence">“{{ r.evidence_quote or r.evidence_text }}” <span class="hint">({{ r.evidence_id }})</span></p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="hint">None.</p>{% endif %}
+    {% endfor %}
+    {% if why.eligibility %}
+    <h3>Check yourself</h3>
+    <ul class="plain">{% for e in why.eligibility %}<li><span class="tag">{{ e.kind.replace('_', ' ') }}</span> {{ e.text }}</li>{% endfor %}</ul>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% if a.history %}
+<section class="panel">
+  <h2>History</h2>
+  <ul class="plain">{% for h in a.history %}<li><span class="mono">{{ h.date.isoformat() }}</span> · {{ LABELS[h.status] }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ name }} · Internship Analyzer{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('postings') }}">Postings</a> / {{ name }}</nav>
+<header class="page-head">
+  <div><h1>{{ name }}</h1><p class="sub">Requirements compared with your profile.</p></div>
+  {% if has_text %}
+  <form method="post" action="{{ url_for('posting_analyze', name=name) }}" data-busy="Analyzing…">
+    {{ ui.csrf() }}
+    <button class="btn" type="submit" title="Uses the Anthropic API">{{ 'Analyze again' if summary else 'Analyze' }}</button>
+  </form>
+  {% endif %}
+</header>
+
+{% if summary %}
+<section class="panel">
+  <div class="stats stats-small">
+    <div class="stat"><span class="stat-num num-matched">{{ summary.matched }}</span><span class="stat-label">Matched</span></div>
+    <div class="stat"><span class="stat-num num-partial">{{ summary.partial }}</span><span class="stat-label">Partial</span></div>
+    <div class="stat"><span class="stat-num num-missing">{{ summary.missing }}</span><span class="stat-label">Missing</span></div>
+  </div>
+  {{ ui.meter(summary, total) }}
+  <p class="hint">Matched means a profile item states the requirement and is cited below. Counts treat every line equally; they are not a fit score.</p>
+</section>
+
+{% if eligibility %}
+<section class="panel">
+  <h2>Check yourself</h2>
+  <p class="hint">Eligibility conditions copied from the posting. These are never compared with your profile.</p>
+  <ul class="plain">{% for e in eligibility %}<li><span class="tag">{{ e.kind.replace('_', ' ') }}</span> {{ e.text }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% for title, items in groups %}
+<section class="panel">
+  <h2>{{ title }} <span class="count">{{ items|length }}</span></h2>
+  <ul class="results">
+    {% for r in items %}
+    <li>
+      <div class="result-main">{{ ui.verdict(r.status) }} <span>{{ r.requirement }}</span></div>
+      {% if r.evidence_id %}<p class="evidence">“{{ r.evidence_quote or r.evidence_text }}” <span class="hint">({{ r.evidence_id }})</span></p>{% endif %}
+      <p class="reason">{{ r.reason }} <span class="hint">· decided by {{ {'token': 'exact match in code', 'model': 'the model', 'validation': 'a code check'}.get(r.method, r.method) }}</span></p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% elif report and report.get('status') == 'failed' %}
+<div class="alert alert-error">The last analysis failed: {{ report.get('error') }}</div>
+{% else %}
+<div class="empty"><h2>Not analyzed yet</h2><p>Press Analyze to compare this posting with your profile.</p></div>
+{% endif %}
+{% endblock %}

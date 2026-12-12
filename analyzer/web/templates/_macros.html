@@ -1,0 +1,27 @@
+{% macro stepper(steps) %}
+<ol class="stepper" aria-label="Progress">
+  {% for label, state in steps %}
+  <li class="step step-{{ state }}">
+    <span class="dot" aria-hidden="true">{% if state == 'done' %}✓{% elif state == 'stopped' %}✕{% endif %}</span>
+    <span class="step-label">{{ label }}<span class="sr-only"> ({{ {'done': 'reached', 'todo': 'not reached', 'stopped': 'ended here'}[state] }})</span></span>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro badge(status) %}<span class="badge badge-{{ status }}">{{ LABELS.get(status, status) }}</span>{% endmacro %}
+
+{% macro verdict(status) %}<span class="verdict verdict-{{ status }}">{{ {'matched': 'Matched', 'partial': 'Partial', 'missing': 'Missing'}.get(status, status) }}</span>{% endmacro %}
+
+{% macro meter(summary, total) %}
+{% if total %}
+{# An SVG, not styled <span>s: the page's security policy forbids inline style attributes. #}
+<svg class="meter" viewBox="0 0 {{ total }} 1" preserveAspectRatio="none" role="img" aria-label="{{ summary.matched }} matched, {{ summary.partial }} partial, {{ summary.missing }} missing">
+  <rect class="meter-matched" x="0" y="0" width="{{ summary.matched }}" height="1"></rect>
+  <rect class="meter-partial" x="{{ summary.matched }}" y="0" width="{{ summary.partial }}" height="1"></rect>
+  <rect class="meter-missing" x="{{ summary.matched + summary.partial }}" y="0" width="{{ summary.missing }}" height="1"></rect>
+</svg>
+{% endif %}
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}

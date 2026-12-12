@@ -22,3 +22,6 @@ applications.yaml
 tracker_settings.yaml
 # Saved copies of résumés and postings you sent (personal details; keep local)
 application_files/
+
+# Local preview configuration for the Claude desktop app
+.claude/

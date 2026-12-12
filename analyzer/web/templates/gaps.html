@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Skills gaps · Internship Analyzer{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Skills gaps</h1><p class="sub">What your {{ posting_count }} analyzed posting{{ '' if posting_count == 1 else 's' }} ask for most that your profile doesn't state.</p></div>
+  {% if include %}<a class="btn" href="{{ url_for('gaps') }}">Hide duties</a>{% else %}<a class="btn" href="{{ url_for('gaps', duties=1) }}">Include duties</a>{% endif %}
+</header>
+{% if rows %}
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th class="num">#</th><th>Requirement</th><th class="num">Missing in</th><th class="num">Partial in</th><th class="num">Required by</th><th>Postings</th></tr></thead>
+    <tbody>
+      {% for g in rows %}
+      <tr>
+        <td class="num hint">{{ loop.index }}</td>
+        <td><strong>{{ g.name }}</strong></td>
+        <td class="num">{{ g.missing or '' }}</td>
+        <td class="num">{{ g.partial or '' }}</td>
+        <td class="num">{{ g.required or '' }}</td>
+        <td class="tags">{% for p in g.postings %}{% if p in valid %}<a class="tag" href="{{ url_for('posting_detail', name=p) }}">{{ p }}</a>{% else %}<span class="tag">{{ p }}</span>{% endif %} {% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if more %}<p class="hint">{{ more }} less common gaps are not shown.</p>{% endif %}
+<p class="hint">Learn the top items first, but add a skill to your profile only once you can back it up. With few postings, small differences in the counts don't mean much.</p>
+{% else %}
+<div class="empty"><h2>No gaps to show</h2><p>Analyze some postings first.</p><a class="btn btn-primary" href="{{ url_for('postings') }}">Go to postings</a></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Add application · Internship Analyzer{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('dashboard') }}">Applications</a> / Add</nav>
+<header class="page-head"><div><h1>Add application</h1><p class="sub">Type in what you submitted. Nothing is sent anywhere.</p></div></header>
+
+<form class="panel form" method="post" action="{{ url_for('application_create') }}" enctype="multipart/form-data">
+  {{ ui.csrf() }}
+  <div class="grid-2">
+    <label><span>Company <span class="req">required</span></span>
+      <input name="company" required maxlength="120" value="{{ form.get('company', '') }}" autocomplete="off">
+    </label>
+    <label><span>Role <span class="req">required</span></span>
+      <input name="role" required maxlength="200" value="{{ form.get('role', '') }}" autocomplete="off">
+    </label>
+    <label>Job ID
+      <input name="job_id" maxlength="80" value="{{ form.get('job_id', '') }}" autocomplete="off">
+    </label>
+    <label>Link to the posting
+      <input name="link" type="url" maxlength="500" value="{{ form.get('link', '') }}" placeholder="https://">
+    </label>
+    <label>Status
+      <select name="status">
+        {% for s in STATUSES %}<option value="{{ s }}" {% if form.get('status', 'submitted') == s %}selected{% endif %}>{{ LABELS[s] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Date applied
+      <input name="applied" type="date" value="{{ form.get('applied', today) }}">
+      <span class="hint">Leave empty for a draft.</span>
+    </label>
+  </div>
+  <label>Notes
+    <textarea name="notes" rows="3" maxlength="4000">{{ form.get('notes', '') }}</textarea>
+  </label>
+  <fieldset>
+    <legend>Files (optional)</legend>
+    <p class="hint">An exact copy is saved on this computer, so you can always see what you sent. PDF, .txt or .md, up to 5 MB each.</p>
+    <div class="grid-2">
+      <label>Résumé you sent <input name="resume" type="file" accept=".pdf,.txt,.md"></label>
+      <label>The posting <input name="posting" type="file" accept=".pdf,.txt,.md"></label>
+    </div>
+  </fieldset>
+  {% if show_duplicate %}
+  <label class="check"><input type="checkbox" name="allow_duplicate" value="1"> Add anyway, even if it looks like a duplicate</label>
+  {% endif %}
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Save application</button>
+    <a class="btn" href="{{ url_for('dashboard') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

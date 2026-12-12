@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Applications · Internship Analyzer{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Applications</h1>
+    <p class="sub">Where you applied and how far each one has gone.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('application_form') }}">Add application</a>
+</header>
+
+<section class="stats" aria-label="Summary">
+  <div class="stat"><span class="stat-num">{{ stats.total }}</span><span class="stat-label">Total</span></div>
+  <div class="stat"><span class="stat-num">{{ stats.active }}</span><span class="stat-label">Active</span></div>
+  <div class="stat"><span class="stat-num">{{ stats.in_progress }}</span><span class="stat-label">Assessment or interview</span></div>
+  <div class="stat"><span class="stat-num">{{ stats.offers }}</span><span class="stat-label">Offers</span></div>
+</section>
+
+{% if stats.total %}
+<nav class="chips" aria-label="Filter by status">
+  <a class="chip" href="{{ url_for('dashboard') }}" {% if not wanted and view != 'archived' %}aria-current="true"{% endif %}>Current</a>
+  {% for s in used %}
+  <a class="chip" href="{{ url_for('dashboard', status=s) }}" {% if wanted == s %}aria-current="true"{% endif %}>{{ LABELS[s] }}</a>
+  {% endfor %}
+  {% if conf.archive_closed %}
+  <a class="chip" href="{{ url_for('dashboard', view='archived') }}" {% if view == 'archived' %}aria-current="true"{% endif %}>Archive{% if conf.show_archived_count %} ({{ archived_count }}){% endif %}</a>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% if rows %}
+<ul class="cards">
+  {% for number, a, steps in rows %}
+  <li class="card">
+    <div class="card-head">
+      <div>
+        <h2><a href="{{ url_for('application_detail', number=number) }}">{{ a.company }}</a></h2>
+        <p class="card-sub">{{ a.role }}{% if a.job_id %} · <span class="mono">{{ a.job_id }}</span>{% endif %}</p>
+      </div>
+      {{ ui.badge(a.status) }}
+    </div>
+    {{ ui.stepper(steps) }}
+    <p class="card-foot">
+      {% if a.date_applied %}Applied {{ a.date_applied.isoformat() }} · {% endif %}Last checked {{ a.last_checked.isoformat() if a.last_checked else 'never' }}
+      {% if a.resume_file %} · Résumé saved{% endif %}{% if a.posting_file %} · Posting saved{% endif %}
+    </p>
+  </li>
+  {% endfor %}
+</ul>
+{% elif stats.total %}
+<div class="empty"><h2>Nothing here</h2><p>No applications match this view.</p><a class="btn" href="{{ url_for('dashboard') }}">Show current</a></div>
+{% else %}
+<div class="empty">
+  <h2>No applications yet</h2>
+  <p>Record your first one to start tracking its progress.</p>
+  <a class="btn btn-primary" href="{{ url_for('application_form') }}">Add application</a>
+</div>
+{% endif %}
+{% endblock %}

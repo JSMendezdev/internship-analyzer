@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Problem · Internship Analyzer{% endblock %}
+{% block content %}
+<div class="empty">
+  <p class="empty-code">{{ code }}</p>
+  <h1>Something isn't right</h1>
+  <p class="pre-line">{{ message }}</p>
+  <a class="btn" href="{{ url_for('dashboard') }}">Back to applications</a>
+</div>
+{% endblock %}

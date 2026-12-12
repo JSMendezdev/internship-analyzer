@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Settings · Internship Analyzer{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Settings</h1><p class="sub">How the applications list behaves. Nothing is ever deleted.</p></div></header>
+<form class="panel form" method="post" action="{{ url_for('settings_page') }}">
+  {{ ui.csrf() }}
+  <label class="check"><input type="checkbox" name="archive_closed" value="1" {% if conf.archive_closed %}checked{% endif %}>
+    <span>Move rejected, withdrawn and no-response applications to an archive<span class="hint">They leave the main list but stay on record.</span></span></label>
+  <label class="check"><input type="checkbox" name="show_archived_count" value="1" {% if conf.show_archived_count %}checked{% endif %}>
+    <span>Show how many applications are archived</span></label>
+  <label class="check"><input type="checkbox" name="no_response_rule" value="1" {% if conf.no_response_rule %}checked{% endif %}>
+    <span>Mark an application “No response” after a period with no status change<span class="hint">Many employers never send a rejection.</span></span></label>
+  <label class="narrow">Weeks to wait
+    <input name="no_response_weeks" type="number" min="1" max="52" value="{{ conf.no_response_weeks }}">
+  </label>
+  <div class="actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+</form>
+{% endblock %}

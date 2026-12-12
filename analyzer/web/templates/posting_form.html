@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Analyze a posting · Internship Analyzer{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('postings') }}">Postings</a> / Analyze</nav>
+<header class="page-head"><div><h1>Analyze a posting</h1><p class="sub">Paste the posting's text. It is saved in this project's <span class="mono">postings/</span> folder.</p></div></header>
+<form class="panel form" method="post" action="{{ url_for('posting_create') }}" data-busy="Analyzing… this can take a minute">
+  {{ ui.csrf() }}
+  <label><span>Short name <span class="req">required</span></span>
+    <input name="name" required maxlength="60" value="{{ form.get('name', '') }}" placeholder="acme-swe-intern" autocomplete="off">
+    <span class="hint">Letters, numbers and dashes. Used as the file name.</span>
+  </label>
+  <label><span>Posting text <span class="req">required</span></span>
+    <textarea name="text" rows="16" required>{{ form.get('text', '') }}</textarea>
+  </label>
+  <p class="hint">This sends the posting text and your profile to the Anthropic API (two calls, billed to your key).</p>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Save and analyze</button>
+    <a class="btn" href="{{ url_for('postings') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
