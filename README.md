@@ -63,6 +63,8 @@ Then open <http://127.0.0.1:8737>. On macOS you can instead double-click `start.
 
 **Your account.** The first time you open the app it asks you to create one account: a name and a password of at least 10 characters. After that every page needs that login, and five wrong tries in a row pause logins for 30 seconds. Only a salted hash of the password is saved, in `web_account.json` (git-ignored, readable only by you). Forgot it? Delete that file and you'll be asked to create a new account; your applications are not affected. The login keeps other people out of the *pages*. Your data files are protected by your computer's own login, so lock your screen when you step away.
 
+**The sign-in animation.** Behind the sign-in form, a 36-second illustrated loop tells a short story: graduation, the interview, a snowy evening, and an offer accepted in this app. It is drawn in code (SVG and CSS), so there is no video file and nothing is downloaded. It is hidden on small screens and replaced by a still picture if your computer is set to reduce motion.
+
 **Light and dark.** The switch in the sidebar offers Auto (follow the computer), Light or Dark, remembered in that browser.
 
 The pages call the same functions as the commands below, so both always agree, and you can mix them freely. Buttons that use the Anthropic API say so; everything else is free.
@@ -147,7 +149,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 .venv/bin/python -m pytest
 ```
 
-208 tests. They use fakes in place of the API, so they need no key and cost nothing.
+209 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -184,4 +186,4 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/web/`: the browser interface (`__init__.py` has every page; `templates/` the HTML; `static/` the stylesheet)
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
-- `tests/`: 208 tests, no API calls
+- `tests/`: 209 tests, no API calls
