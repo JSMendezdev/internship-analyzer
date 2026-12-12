@@ -226,3 +226,88 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .4rem; }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .chip, .stat-link, .sidebar nav a { transition: box-shadow .12s, background-color .12s, color .12s, border-color .12s; }
 }
+
+/* ---------- The animated story behind the sign-in page ----------
+   Four illustrated scenes share one 36-second loop: each scene owns a quarter of it.
+   Every moving part uses that same loop length, with its moves written as percentages,
+   so the parts can never drift out of step with their scene. */
+.story { position: fixed; inset: 0; z-index: 0; background: #0c0f16; overflow: hidden; }
+.story::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 45%, rgba(8, 10, 16, .75)); }
+.auth-card { position: relative; z-index: 1; }
+@media (min-width: 900px) { .auth-page { justify-items: end; padding-right: 6vw; } }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.story .st { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.story .cap { font-size: 34px; font-weight: 650; opacity: .85; letter-spacing: .01em; }
+.story .banner { font-size: 44px; font-weight: 700; letter-spacing: .3em; }
+.story .h { font-size: 40px; font-weight: 700; }
+.story .p { font-size: 26px; }
+.story .s { font-size: 20px; }
+.story .b { font-weight: 650; }
+.story .wave, .story .lid, .story .mouth, .story .press, .story .pop { transform-box: fill-box; }
+.story .wave { transform-origin: 50% 8px; }
+.story .lid { transform-origin: 50% 100%; }
+.story .mouth, .story .press, .story .pop { transform-origin: center; }
+.story .say-a, .story .say-b, .story .app, .story .confetti, .story .grad-diploma { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* No motion wanted: show one still picture. */
+  .scene-3 { opacity: 1; }
+}
+@media (max-width: 819px) { .story { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene-1 { animation: scene1 36s linear infinite; }
+  .scene-2 { animation: scene2 36s linear infinite; }
+  .scene-3 { animation: scene3 36s linear infinite; }
+  .scene-4 { animation: scene4 36s linear infinite; }
+  .scene-1 .grad { animation: walk 36s ease-in-out infinite; }
+  .scene-1 .bob { animation: bob .45s ease-in-out infinite alternate; }
+  .scene-1 .wave { animation: wave 36s ease-in-out infinite; }
+  .scene-1 .dean-diploma { animation: handover-from 36s linear infinite; }
+  .scene-1 .grad-diploma { animation: handover-to 36s linear infinite; }
+  .scene-1 .confetti { animation: confetti1 36s linear infinite; }
+  .scene-2 .say-a { animation: say-a 36s linear infinite; }
+  .scene-2 .say-b { animation: say-b 36s linear infinite; }
+  .scene-2 .mouth { animation: talk .28s ease-in-out infinite alternate; }
+  .scene-2 .dots { animation: bob .5s ease-in-out infinite alternate; }
+  .scene-3 .snow-a { animation: snow 7s linear infinite; }
+  .scene-3 .snow-b { animation: snow 11s linear infinite; }
+  .scene-3 .lights circle:nth-child(odd) { animation: twinkle 1.6s ease-in-out infinite alternate; }
+  .scene-3 .lights circle:nth-child(even) { animation: twinkle 1.6s ease-in-out -.8s infinite alternate; }
+  .scene-3 .steam { animation: steam 2.4s ease-in-out infinite; }
+  .scene-3 .sip { animation: sip 36s ease-in-out infinite; }
+  .scene-3 .lid { animation: lid 36s ease-in-out infinite; }
+  .scene-3 .glow { animation: glow 36s linear infinite; }
+  .scene-4 .mail { animation: mail 36s linear infinite; }
+  .scene-4 .app { animation: app 36s linear infinite; }
+  .scene-4 .press { animation: press 36s linear infinite; }
+  .scene-4 .cursor { animation: cursor 36s ease-in-out infinite; }
+  .scene-4 .pop { animation: pop 36s ease-out infinite; }
+  .scene-4 .confetti { animation: confetti4 36s linear infinite; }
+}
+
+@keyframes scene1 { 0% { opacity: 0; } 1.5%, 23.5% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@keyframes scene2 { 0%, 25% { opacity: 0; } 26.5%, 48.5% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes scene3 { 0%, 50% { opacity: 0; } 51.5%, 73.5% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes scene4 { 0%, 75% { opacity: 0; } 76.5%, 98.5% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bob { to { transform: translateY(-5px); } }
+@keyframes walk { 0% { transform: translateX(-520px); } 9%, 18.5% { transform: translateX(0); } 24.5%, 100% { transform: translateX(950px); } }
+@keyframes wave { 0%, 11% { transform: rotate(0); } 12.3% { transform: rotate(168deg); } 13.2% { transform: rotate(140deg); } 14.1% { transform: rotate(172deg); } 15% { transform: rotate(140deg); } 15.9% { transform: rotate(172deg); } 17.5%, 100% { transform: rotate(0); } }
+@keyframes handover-from { 0%, 9.6% { opacity: 1; } 9.8%, 100% { opacity: 0; } }
+@keyframes handover-to { 0%, 9.6% { opacity: 0; } 9.8%, 100% { opacity: 1; } }
+@keyframes confetti1 { 0%, 10% { opacity: 0; transform: translateY(0); } 11% { opacity: 1; } 22% { opacity: 1; transform: translateY(520px); } 23%, 100% { opacity: 0; transform: translateY(520px); } }
+@keyframes say-a { 0%, 27.4% { opacity: 0; } 27.6%, 32% { opacity: 1; } 32.2%, 39.4% { opacity: 0; } 39.6%, 43% { opacity: 1; } 43.2%, 100% { opacity: 0; } }
+@keyframes say-b { 0%, 32.9% { opacity: 0; } 33.1%, 38.8% { opacity: 1; } 39%, 43.6% { opacity: 0; } 43.8%, 48% { opacity: 1; } 48.2%, 100% { opacity: 0; } }
+@keyframes talk { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+@keyframes snow { from { transform: translateY(-440px); } to { transform: translateY(440px); } }
+@keyframes twinkle { from { opacity: .35; } to { opacity: 1; } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 50% { opacity: .7; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes sip { 0%, 53.5% { transform: translate(0, 0); } 56%, 58.5% { transform: translate(-52px, -112px); } 61%, 100% { transform: translate(0, 0); } }
+@keyframes lid { 0%, 61.5% { transform: rotate(-90deg); } 64.5%, 100% { transform: rotate(12deg); } }
+@keyframes glow { 0%, 63% { opacity: 0; } 65.5%, 100% { opacity: .16; } }
+@keyframes cursor { 0%, 78% { transform: translate(820px, 700px); opacity: 1; } 84%, 87% { transform: translate(300px, 566px); opacity: 1; } 88.5%, 100% { transform: translate(300px, 566px); opacity: 0; } }
+@keyframes press { 0%, 84.6% { transform: scale(1); } 85.2% { transform: scale(.93); } 85.9%, 100% { transform: scale(1); } }
+@keyframes mail { 0%, 86.8% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes app { 0%, 87.6% { opacity: 0; } 89%, 100% { opacity: 1; } }
+@keyframes pop { 0%, 89.5% { transform: scale(0); } 90.6% { transform: scale(1.35); } 91.4%, 100% { transform: scale(1); } }
+@keyframes confetti4 { 0%, 90% { opacity: 0; transform: translateY(0); } 90.8% { opacity: 1; } 98% { opacity: 1; transform: translateY(600px); } 98.5%, 100% { opacity: 0; transform: translateY(600px); } }

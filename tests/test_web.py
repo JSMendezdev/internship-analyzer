@@ -435,3 +435,14 @@ def test_cards_link_straight_to_the_posting(site):
     assert "javascript:alert(1)" not in page
     assert page.count("Details and update") == 3
     assert site.get("/applications/1/files/posting").data == b"We want Python."
+
+
+def test_sign_in_page_has_the_animated_story_and_stays_within_the_security_policy(site, tmp_path):
+    fresh = client_for(tmp_path / "new")
+    (tmp_path / "new").mkdir()
+    for page in (text(client_for(site.dir).get("/login")), text(fresh.get("/setup"))):
+        assert page.count('class="scene scene-') == 4 and 'class="story" aria-hidden="true"' in page
+        # The policy blocks inline styles and scripts, so the story must not rely on either.
+        assert "style=" not in page and "<style" not in page and "onload" not in page
+        assert "<script>" not in page
+    assert 'class="story"' not in text(site.get("/"))  # only on the sign-in pages
