@@ -48,6 +48,37 @@ def _failure_message(exc: Exception) -> str:
     return redact_secrets(text if own else f"{type(exc).__name__}: {text}")
 
 
+def analyze_posting(path: Path, profile: list, out_dir: Path, llm_call: Callable = parse_structured):
+    """Analyze one posting file and write its report to out_dir.
+
+    Returns (report, from_cache, error). `error` is the exception for a failed posting (its
+    report is then a one-line "failed" record), or None on success. Shared by the command
+    line and the web interface, so both produce identical reports.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    from_cache, error = False, None
+    try:
+        _check_posting_file(path)
+        extraction, from_cache = extract_cached(
+            path.read_text(), out_dir / f"{path.stem}.extraction.json", llm_call
+        )
+        results = match_posting(extraction, profile, llm_call)
+    except Exception as exc:  # one bad posting should not stop a run
+        error = exc
+        report = {"posting": path.name, "status": "failed", "error": _failure_message(exc)}
+    else:
+        counts = Counter(r.status for r in results)
+        report = {
+            "posting": path.name,
+            "extraction": extraction.model_dump(),
+            "eligibility_to_check_yourself": [e.model_dump() for e in extraction.eligibility],
+            "summary": {s: counts.get(s, 0) for s in ("matched", "partial", "missing")},
+            "results": [r.model_dump() for r in results],
+        }
+    (out_dir / f"{path.stem}.json").write_text(json.dumps(report, indent=2))
+    return report, from_cache, error
+
+
 def analyze_folder(
     postings_dir: Path, profile_path: Path, out_dir: Path, llm_call: Callable = parse_structured
 ) -> int:
@@ -60,43 +91,25 @@ def analyze_folder(
         print(f"No .txt postings found in {postings_dir}.")
         return 1
 
-    out_dir.mkdir(parents=True, exist_ok=True)
     failures = 0
     for n, path in enumerate(files):
-        try:
-            _check_posting_file(path)
-            extraction, from_cache = extract_cached(
-                path.read_text(), out_dir / f"{path.stem}.extraction.json", llm_call
-            )
-            results = match_posting(extraction, profile, llm_call)
-        except Exception as exc:  # one bad posting should not stop the run...
+        report, from_cache, error = analyze_posting(path, profile, out_dir, llm_call)
+        if error is not None:
             failures += 1
-            message = _failure_message(exc)
-            report = {"posting": path.name, "status": "failed", "error": message}
-            print(f"{path.name}: FAILED - {message}")
-            if isinstance(exc, LLMFatalError):
-                # ...but a missing or wrong key fails every request the same way, so stop here
+            print(f"{path.name}: FAILED - {report['error']}")
+            if isinstance(error, LLMFatalError):
+                # A missing or wrong key fails every request the same way, so stop here
                 # rather than send one doomed request per posting.
-                (out_dir / f"{path.stem}.json").write_text(json.dumps(report, indent=2))
                 left = len(files) - n - 1
                 if left:
                     print(f"Stopped: the same error would repeat; {left} posting(s) not attempted.")
                 return 1
-        else:
-            counts = Counter(r.status for r in results)
-            report = {
-                "posting": path.name,
-                "extraction": extraction.model_dump(),
-                "eligibility_to_check_yourself": [e.model_dump() for e in extraction.eligibility],
-                "summary": {s: counts.get(s, 0) for s in ("matched", "partial", "missing")},
-                "results": [r.model_dump() for r in results],
-            }
-            s = report["summary"]
-            note = " (extraction cached)" if from_cache else ""
-            print(f"{path.name}: {s['matched']} matched, {s['partial']} partial, {s['missing']} missing{note}")
-            for e in extraction.eligibility:
-                print(f"    check yourself [{e.kind}]: {e.text}")
-        (out_dir / f"{path.stem}.json").write_text(json.dumps(report, indent=2))
+            continue
+        s = report["summary"]
+        note = " (extraction cached)" if from_cache else ""
+        print(f"{path.name}: {s['matched']} matched, {s['partial']} partial, {s['missing']} missing{note}")
+        for e in report["eligibility_to_check_yourself"]:
+            print(f"    check yourself [{e['kind']}]: {e['text']}")
 
     return 1 if failures else 0
 
