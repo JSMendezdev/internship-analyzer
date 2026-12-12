@@ -4,11 +4,12 @@
 |---|---|---|
 | Aggregate skills-gap report | Across all postings, rank the most frequently missing or partial requirements. | built in v1.0 (`python -m analyzer.gaps`). It ranks gaps but gives no model-written learning advice, which could be outdated or invented. |
 | Application tracker | Record applications by hand, show progress bars, archive closed ones, save exact copies of the résumé and posting sent, and compare them ("why was I invited?"). | built in v1.0 (`python -m analyzer.track`) |
+| Browser interface | A local web app over the same functions as the command line. | built in v1.1 (`python -m analyzer.web`) |
 | Posting clustering | Group similar postings (e.g. by required skills and tech stack) so related roles can be reviewed together. | deferred: little value with a handful of postings; revisit with 30+ |
 
 ## Later
 
-- An HTML view of the tracker with colored bars, reading the same `applications.yaml`.
+- Editing an application's details in the browser (today only status, notes and files can change there).
 - Comparing fit (the analyzer report) with outcomes across applications.
 - Saving the "why" report to a file; `.docx` résumés.
 - Smarter word matching so near-synonyms ("teamwork" / "team collaboration") can count, without letting outside knowledge back in.

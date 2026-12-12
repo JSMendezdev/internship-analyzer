@@ -1,6 +1,6 @@
 # Internship Posting Analyzer
 
-**Status: v1.0.** A small Python command-line tool that reads internship postings and checks each requirement against your own profile, ranks your most common skill gaps, and tracks the applications you send.
+**Status: v1.1.** A small Python tool, with a browser interface and a command line, that reads internship postings and checks each requirement against your own profile, ranks your most common skill gaps, and tracks the applications you send.
 
 For every posting it:
 
@@ -47,6 +47,23 @@ To use your own data, edit `profile.yaml` and put one posting per `.txt` file in
 If a posting fails (network problem, rate limit, a model refusal or a cut-off reply), its report becomes `{"posting": ..., "status": "failed", "error": "<one-line reason>"}` and the run continues. A missing or wrong API key would fail every posting the same way, so the run stops after the first and says how many were not attempted. The exit code is 1 if any posting failed.
 
 Entries under `certifications:` in `profile.yaml` can be cited as evidence like skills and projects.
+
+## Use it in your browser
+
+```bash
+.venv/bin/python -m analyzer.web
+```
+
+Then open <http://127.0.0.1:8737>. On macOS you can instead double-click `start.command`, which starts it and opens the page. Press Ctrl+C in the terminal to stop.
+
+- **Applications:** every application with a progress bar, status filters and the archive. Add one, change its status, add notes, upload the résumé and posting you sent, view the saved copies, and run the "why was I invited?" comparison.
+- **Postings:** paste a posting's text to analyze it, then read every requirement with its verdict, the cited evidence and the reason.
+- **Skills gaps:** what your postings ask for most that your profile doesn't state.
+- **Settings:** the archive and no-response rules.
+
+The pages call the same functions as the commands below, so both always agree, and you can mix them freely. Buttons that use the Anthropic API say so; everything else is free.
+
+**It is private by design.** It answers only on this computer (`127.0.0.1`), refuses requests addressed to any other name, requires a secret token on every form so another website cannot submit one for you, and shows all posting and résumé text as plain text, never as code. Don't change it to listen on `0.0.0.0` or put it on the internet: it has no login.
 
 ## What should I learn next?
 
@@ -126,7 +143,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 .venv/bin/python -m pytest
 ```
 
-171 tests. They use fakes in place of the API, so they need no key and cost nothing.
+196 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -160,6 +177,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/profile.py`, `analyzer/models.py`: profile loading and data shapes
 - `analyzer/cli.py`: the command-line entry point
 - `analyzer/gaps.py`: the skills-gap report across all postings
+- `analyzer/web/`: the browser interface (`__init__.py` has every page; `templates/` the HTML; `static/` the stylesheet)
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
-- `tests/`: 171 tests, no API calls
+- `tests/`: 196 tests, no API calls

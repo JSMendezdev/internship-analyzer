@@ -253,6 +253,18 @@ Before an interview you need to know exactly what the employer saw, and the trac
 - **`profile.py`:** `certifications` entries (a string, or a mapping with `name`) become `certifications[N]` items whose whole name is a token-match term.
 - **`applications.py` / `track.py`:** `find_duplicate` compares company and job ID (or company and role when either side has no ID), ignoring case and extra spaces; `add` refuses a duplicate unless `--allow-duplicate`. Saving uses a YAML dumper with aliases turned off, so no `&id001` markers.
 
+## The browser interface (`analyzer/web/`)
+
+- **`create_app(base_dir, llm_call, today)`** builds a Flask app for one project folder. Like the rest of the code, it takes the model function and the date as parameters, so tests pass a fake model and a fixed date. This pattern is called an *application factory*.
+- **Routes are thin.** Each one reads the form, calls an existing function (`load_applications`, `find_duplicate`, `save_snapshot`, `analyze_posting`, `collect_gaps`, `build_why_report`) and renders a template. No matching or tracking logic lives in the web layer.
+- **`_guard` (before every request):** refuses a `Host` header that is not this computer, and refuses any POST without the per-start secret token.
+- **`_headers` (after every request):** adds the Content-Security-Policy, `nosniff` and `no-store`.
+- **`stepper(app)`:** the progress bar as data (label, done/todo/stopped), built from the same `reached_stages` the text bar uses.
+- **`report_names()`:** the only source of valid posting names. A name from the address bar is compared with this list and never joined into a path.
+- **`save_upload`:** writes an upload to a temporary folder and hands it to `save_snapshot`, so uploads get the same checks as files given on the command line.
+- **Templates** (`templates/`) escape every value automatically. `_macros.html` holds the shared pieces (stepper, badges, the fit meter, the hidden token field). The fit meter is an SVG because the content policy forbids inline style attributes.
+- **`static/style.css`** is hand-written with colour variables and a dark set; **`static/app.js`** only disables a button while a slow request runs.
+
 ## Five questions a reviewer might ask
 
 **1. How do you stop the model from claiming skills you do not have, or overstating the ones you do?**
