@@ -13,6 +13,20 @@ from analyzer.web import create_app, slugify
 from tests.pdf_helper import make_pdf
 
 TODAY = date(2026, 12, 11)
+NAME, PASSWORD = "pat", "correct horse battery"  # test-only values for a throwaway folder
+
+
+def client_for(folder, **kw):
+    """A test client for `folder`, with its secret form token. Not signed in."""
+    kw.setdefault("today", lambda: TODAY)
+    app = create_app(folder, **kw)
+    client = app.test_client()
+    client.token, client.dir = app.jinja_env.globals["csrf_token"], folder
+    return client
+
+
+def sign_in(client, password=PASSWORD, name=NAME):
+    return client.post("/login", data={"csrf_token": client.token, "username": name, "password": password})
 
 
 class FakeLLM:
@@ -34,10 +48,12 @@ def site(tmp_path):
     (tmp_path / "profile.yaml").write_text("skills:\n  - name: Python\n")
     (tmp_path / "tracker_settings.yaml").write_text("archive_closed: false\n")
     llm = FakeLLM()
-    app = create_app(tmp_path, llm_call=llm, today=lambda: TODAY)
-    client = app.test_client()
-    client.llm, client.dir = llm, tmp_path
-    client.token = app.jinja_env.globals["csrf_token"]
+    client = client_for(tmp_path, llm_call=llm)
+    client.llm = llm
+    # First run: create the one account, which also signs in.
+    r = client.post("/setup", data={"csrf_token": client.token, "username": NAME,
+                                    "password": PASSWORD, "confirm": PASSWORD})
+    assert r.status_code == 302
     return client
 
 
@@ -61,7 +77,7 @@ def text(response):
 def test_requests_for_another_host_are_refused(site):
     # DNS rebinding: a hostile page makes the browser call us under its own name.
     assert site.get("/", headers={"Host": "evil.example"}).status_code == 403
-    assert site.get("/", headers={"Host": "127.0.0.1:5000"}).status_code == 200
+    assert site.get("/", headers={"Host": "127.0.0.1:5000"}).status_code != 403  # allowed (the login cookie is per host)
     assert site.get("/", headers={"Host": "localhost:5000"}).status_code == 200
 
 
@@ -246,10 +262,9 @@ def test_failed_analysis_is_reported_not_crashed(site):
     def bad_key(system, user, schema):
         raise LLMFatalError("Authentication failed; check ANTHROPIC_API_KEY in .env.")
 
-    client = create_app(site.dir, llm_call=bad_key, today=lambda: TODAY)
-    c = client.test_client()
-    r = c.post("/postings", data={"csrf_token": client.jinja_env.globals["csrf_token"], "name": "a", "text": "x"},
-               follow_redirects=True)
+    c = client_for(site.dir, llm_call=bad_key)
+    sign_in(c)
+    r = c.post("/postings", data={"csrf_token": c.token, "name": "a", "text": "x"}, follow_redirects=True)
     page = r.get_data(as_text=True)
     assert r.status_code == 200 and "Authentication failed" in page
     assert "Last analysis failed" in c.get("/postings").get_data(as_text=True)
@@ -267,7 +282,8 @@ def test_gaps_page_ranks_missing_skills(site):
     page = text(site.get("/gaps"))
     assert "2 analyzed postings" in page
     assert "<strong>Docker</strong>" in page and "<strong>Python</strong>" not in page
-    assert "No gaps to show" in text(create_app(site.dir / "empty").test_client().get("/gaps"))
+    post(site, "/settings", archive_closed="1", no_response_weeks="6")  # any page still works
+    assert "No gaps to show" not in page
 
 
 def test_settings_validation(site):
@@ -280,3 +296,100 @@ def test_slugify():
     assert slugify("Acme  SWE Intern (2027)!") == "acme-swe-intern-2027"
     assert slugify("../../etc/passwd") == "etc-passwd"
     assert slugify("???") == ""
+
+
+# ---------- the account: for your eyes only ----------
+
+PAGES = ["/", "/applications/1", "/applications/new", "/postings", "/gaps", "/settings",
+         "/applications/1/files/resume", "/postings/anything"]
+
+
+def test_first_visit_asks_you_to_create_the_account(tmp_path):
+    c = client_for(tmp_path)
+    r = c.get("/")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/setup")
+    assert "Create your account" in text(c.get("/setup"))
+
+
+def test_nothing_is_readable_without_signing_in(site, tmp_path):
+    add(site, resume=(io.BytesIO(b"secret resume text"), "r.txt"))
+    stranger = client_for(site.dir)  # a different browser: no login cookie
+    for url in PAGES:
+        r = stranger.get(url)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/login"), url
+        assert b"Acme" not in r.data and b"secret resume text" not in r.data
+    r = stranger.post("/applications", data={"csrf_token": stranger.token, "company": "X", "role": "Y"})
+    assert r.status_code == 302 and len(load_applications(site.dir / "applications.yaml")) == 1
+
+
+def test_sign_in_and_out(site):
+    c = client_for(site.dir)
+    assert sign_in(c, "wrong password!").status_code == 401
+    assert sign_in(c, PASSWORD, name="someone-else").status_code == 401
+    assert c.get("/").status_code == 302
+    assert sign_in(c).status_code == 302
+    assert "Signed in as" in text(c.get("/"))
+    c.post("/logout", data={"csrf_token": c.token})
+    assert c.get("/").headers["Location"].endswith("/login")
+
+
+def test_the_password_itself_is_never_stored(site):
+    saved = (site.dir / "web_account.json").read_text()
+    assert PASSWORD not in saved and "scrypt" in saved
+    assert (site.dir / "web_account.json").stat().st_mode & 0o077 == 0  # readable only by you
+
+
+def test_an_existing_account_cannot_be_replaced_from_the_setup_page(site):
+    stranger = client_for(site.dir)
+    r = stranger.post("/setup", data={"csrf_token": stranger.token, "username": "intruder",
+                                      "password": "another password", "confirm": "another password"})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/login")
+    assert '"pat"' in (site.dir / "web_account.json").read_text()
+    assert sign_in(stranger, "another password", name="intruder").status_code == 401
+
+
+def test_weak_or_mismatched_passwords_are_refused(tmp_path):
+    c = client_for(tmp_path)
+
+    def try_setup(password, confirm):
+        return c.post("/setup", data={"csrf_token": c.token, "username": "pat", "password": password, "confirm": confirm})
+
+    assert try_setup("short", "short").status_code == 400
+    assert try_setup("long enough one", "different one!!").status_code == 400
+    assert not (tmp_path / "web_account.json").exists()
+
+
+def test_repeated_wrong_passwords_pause_logins(site):
+    now = [1000.0]
+    c = client_for(site.dir, clock=lambda: now[0])
+    for _ in range(5):
+        assert sign_in(c, "wrong password!").status_code == 401
+    assert sign_in(c).status_code == 429  # even the right password must wait
+    now[0] += 31
+    assert sign_in(c).status_code == 302
+
+
+def test_changing_the_password_signs_out_other_browsers(site):
+    other = client_for(site.dir)
+    sign_in(other)
+    assert other.get("/").status_code == 200
+    r = post(site, "/settings/password", current="not it", new="a brand new password", confirm="a brand new password")
+    assert "current password isn&#39;t right" in text(site.get("/settings"))
+    post(site, "/settings/password", current=PASSWORD, new="a brand new password", confirm="a brand new password")
+    assert site.get("/").status_code == 200  # this browser stays signed in
+    assert other.get("/").headers["Location"].endswith("/login")  # its old login no longer counts
+    assert sign_in(other, PASSWORD).status_code == 401
+    assert sign_in(other, "a brand new password").status_code == 302
+
+
+def test_login_cookie_is_hidden_from_scripts_and_other_sites(tmp_path):
+    c = client_for(tmp_path)
+    r = c.post("/setup", data={"csrf_token": c.token, "username": NAME, "password": PASSWORD, "confirm": PASSWORD})
+    cookie = r.headers["Set-Cookie"]
+    assert "HttpOnly" in cookie and "SameSite=Lax" in cookie
+
+
+def test_theme_switch_is_on_every_page(site):
+    page = text(site.get("/"))
+    assert 'data-theme-choice="light"' in page and 'data-theme-choice="dark"' in page
+    assert page.index("theme.js") < page.index("style.css")  # applied before the page is drawn

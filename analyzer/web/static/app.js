@@ -10,3 +10,29 @@ document.querySelectorAll("form[data-busy]").forEach(function (form) {
     setTimeout(function () { button.disabled = true; }, 0);
   });
 });
+
+// Theme switch: Auto follows the computer's setting; Light and Dark are remembered in this browser.
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll("[data-theme-choice]");
+  function show(choice) {
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.themeChoice === choice));
+    });
+  }
+  show(root.getAttribute("data-theme") || "auto");
+  buttons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      var choice = button.dataset.themeChoice;
+      if (choice === "auto") {
+        root.removeAttribute("data-theme");
+      } else {
+        root.setAttribute("data-theme", choice);
+      }
+      try {
+        if (choice === "auto") { localStorage.removeItem("theme"); } else { localStorage.setItem("theme", choice); }
+      } catch (e) { /* storage blocked: the choice lasts for this page only */ }
+      show(choice);
+    });
+  });
+})();

@@ -7,20 +7,25 @@ can never disagree. It is meant for one person on their own computer:
 - it listens on 127.0.0.1 only, so other devices on the network cannot reach it;
 - it refuses requests whose Host header is not this computer (blocks "DNS rebinding");
 - every form carries a secret token, so another website cannot submit forms for you (CSRF);
+- you create one account (name and password) the first time you open it, and every page
+  needs that login. Only a salted hash of the password is stored, never the password;
 - pages are sent with a Content-Security-Policy, and templates escape all text, so a posting
   that contains HTML or scripts is shown as plain text, never run.
 """
 
 import hmac
 import json
+import os
 import re
 import secrets
 import tempfile
+import time
 from datetime import date
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
-from flask import Flask, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, send_file, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 from analyzer.applications import (
@@ -44,6 +49,11 @@ from analyzer.why import CATEGORY_TITLES, build_why_report
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 CATEGORY_ORDER = ["required_skills", "preferred_skills", "tech_stack", "responsibilities"]
+MIN_PASSWORD_CHARS = 10
+MAX_LOGIN_FAILURES = 5  # in a row, before logins pause
+LOCKOUT_SECONDS = 30
+OPEN_PAGES = {"static", "login", "setup"}  # reachable without being logged in
+
 MIME = {".pdf": "application/pdf", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8"}
 
 
@@ -76,6 +86,7 @@ def create_app(
     base_dir: Path,
     llm_call: Callable = parse_structured,
     today: Callable[[], date] = date.today,
+    clock: Callable[[], float] = time.monotonic,
 ) -> Flask:
     """Build the web app for the project folder `base_dir`.
 
@@ -89,11 +100,57 @@ def create_app(
     postings_dir = base_dir / "postings"
     out_dir = base_dir / "output"
     profile_file = base_dir / "profile.yaml"
+    account_file = base_dir / "web_account.json"  # git-ignored; holds the name and password hash
 
     app = Flask(__name__)
     app.secret_key = secrets.token_hex(32)  # signs the one-time "flash" messages; new each start
     app.config["MAX_CONTENT_LENGTH"] = 2 * MAX_SNAPSHOT_BYTES + 1_000_000  # résumé + posting + form
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # the login cookie is not sent from other sites' forms
     csrf_token = secrets.token_urlsafe(32)
+    failures = {"count": 0, "locked_until": 0.0}
+
+    # ---------- the account ----------
+
+    def load_account() -> Optional[dict]:
+        try:
+            data = json.loads(account_file.read_text())
+        except (OSError, ValueError):
+            return None
+        ok = isinstance(data, dict) and isinstance(data.get("username"), str) and isinstance(data.get("password_hash"), str)
+        return data if ok else None
+
+    def save_account(username: str, password: str) -> dict:
+        """Store the name and a salted hash of the password (scrypt, via Werkzeug). The password
+        itself is never written anywhere. The file is readable only by you."""
+        data = {"username": username, "password_hash": generate_password_hash(password)}
+        fd, tmp = tempfile.mkstemp(dir=base_dir, prefix=".account-")
+        try:
+            with os.fdopen(fd, "w") as f:
+                json.dump(data, f)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, account_file)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
+        return data
+
+    def sign_in(account: dict) -> None:
+        session.clear()
+        session["user"] = account["username"]
+        # Tied to the current password hash, so changing the password signs out every other browser.
+        session["key"] = account["password_hash"][-16:]
+
+    def signed_in(account: dict) -> bool:
+        return (session.get("user") == account["username"]
+                and hmac.compare_digest(session.get("key", ""), account["password_hash"][-16:]))
+
+    def password_problem(password: str, confirm: str) -> Optional[str]:
+        if len(password) < MIN_PASSWORD_CHARS:
+            return f"Use at least {MIN_PASSWORD_CHARS} characters for the password."
+        if password != confirm:
+            return "The two passwords don't match."
+        return None
 
     # ---------- safety checks on every request ----------
 
@@ -105,6 +162,14 @@ def create_app(
             sent = request.form.get("csrf_token", "")
             if not hmac.compare_digest(sent, csrf_token):
                 abort(400, "The form's security token is missing or out of date. Reload the page and try again.")
+        if request.endpoint in OPEN_PAGES:
+            return None
+        account = load_account()
+        if account is None:
+            return redirect(url_for("setup"))  # first run: create the account
+        if not signed_in(account):
+            return redirect(url_for("login"))
+        return None
 
     @app.after_request
     def _headers(response):
@@ -130,6 +195,74 @@ def create_app(
         messages = {404: "That page doesn't exist.", 413: "That upload is too large (the limit is 5 MB per file)."}
         text = messages.get(exc.code, exc.description)
         return render_template("error.html", code=exc.code, message=text), exc.code
+
+    @app.context_processor
+    def _user():
+        return {"current_user": session.get("user")}
+
+    # ---------- signing in and out ----------
+
+    @app.route("/setup", methods=["GET", "POST"])
+    def setup():
+        if load_account() is not None:
+            return redirect(url_for("login"))  # an account exists; it cannot be replaced from here
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+            problem = password_problem(request.form.get("password", ""), request.form.get("confirm", ""))
+            if not 1 <= len(username) <= 40:
+                problem = "Choose a name of 1 to 40 characters."
+            if problem:
+                flash(problem, "error")
+                return render_template("auth.html", mode="setup", username=username), 400
+            sign_in(save_account(username, request.form["password"]))
+            flash("Your account is ready. You're signed in.", "success")
+            return redirect(url_for("dashboard"))
+        return render_template("auth.html", mode="setup", username="")
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        account = load_account()
+        if account is None:
+            return redirect(url_for("setup"))
+        if signed_in(account):
+            return redirect(url_for("dashboard"))
+        if request.method == "POST":
+            wait = failures["locked_until"] - clock()
+            if wait > 0:
+                flash(f"Too many wrong tries. Wait {int(wait) + 1} seconds and try again.", "error")
+                return render_template("auth.html", mode="login", username=""), 429
+            username = request.form.get("username", "").strip()
+            # Always check the password too, so a wrong name takes as long as a wrong password.
+            right_password = check_password_hash(account["password_hash"], request.form.get("password", ""))
+            if right_password and hmac.compare_digest(username.encode(), account["username"].encode()):
+                failures.update(count=0, locked_until=0.0)
+                sign_in(account)
+                return redirect(url_for("dashboard"))
+            failures["count"] += 1
+            if failures["count"] >= MAX_LOGIN_FAILURES:
+                failures.update(count=0, locked_until=clock() + LOCKOUT_SECONDS)
+            flash("That name or password isn't right.", "error")
+            return render_template("auth.html", mode="login", username=username), 401
+        return render_template("auth.html", mode="login", username="")
+
+    @app.post("/logout")
+    def logout():
+        session.clear()
+        flash("You're signed out.", "info")
+        return redirect(url_for("login"))
+
+    @app.post("/settings/password")
+    def change_password():
+        account = load_account()
+        problem = password_problem(request.form.get("new", ""), request.form.get("confirm", ""))
+        if not check_password_hash(account["password_hash"], request.form.get("current", "")):
+            problem = "Your current password isn't right."
+        if problem:
+            flash(problem, "error")
+        else:
+            sign_in(save_account(account["username"], request.form["new"]))
+            flash("Password changed. Other browsers have been signed out.", "success")
+        return redirect(url_for("settings_page"))
 
     # ---------- helpers ----------
 

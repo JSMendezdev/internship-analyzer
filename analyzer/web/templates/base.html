@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Internship Analyzer{% endblock %}</title>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
 </head>
@@ -21,7 +22,21 @@
         <a href="{{ url_for('gaps') }}" {% if nav == 'gaps' %}aria-current="page"{% endif %}>Skills gaps</a>
         <a href="{{ url_for('settings_page') }}" {% if nav == 'settings' %}aria-current="page"{% endif %}>Settings</a>
       </nav>
-      <p class="sidebar-note">Runs only on this computer. Your data stays in this project's folder.</p>
+      <div class="sidebar-foot">
+        <div class="theme" role="group" aria-label="Colour theme">
+          <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        </div>
+        {% if current_user %}
+        <form class="who" method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <span class="who-name">Signed in as <strong>{{ current_user }}</strong></span>
+          <button class="btn btn-small" type="submit">Sign out</button>
+        </form>
+        {% endif %}
+        <p class="sidebar-note">Runs only on this computer. Your data stays in this project's folder.</p>
+      </div>
     </aside>
     <main id="main">
       {% with messages = get_flashed_messages(with_categories=true) %}

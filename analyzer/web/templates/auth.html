@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Create your account' if mode == 'setup' else 'Sign in' }} · Internship Analyzer</title>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+</head>
+<body class="auth-page">
+  <main class="auth-card" id="main">
+    <div class="brand"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="32" height="32"><span>Internship Analyzer</span></div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% if mode == 'setup' %}
+    <h1>Create your account</h1>
+    <p class="sub">One account, for you only. You'll sign in with it each time you open the app.</p>
+    <form class="form" method="post" action="{{ url_for('setup') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Name <input name="username" required maxlength="40" value="{{ username }}" autocomplete="username" autofocus></label>
+      <label>Password <input name="password" type="password" required minlength="10" autocomplete="new-password">
+        <span class="hint">At least 10 characters. A few random words work well.</span></label>
+      <label>Password again <input name="confirm" type="password" required minlength="10" autocomplete="new-password"></label>
+      <button class="btn btn-primary" type="submit">Create account</button>
+    </form>
+    <p class="hint">Only a scrambled form of the password is saved, on this computer. If you forget it, delete <span class="mono">web_account.json</span> in the project folder and you'll be asked to create a new one. Your applications are not affected.</p>
+    {% else %}
+    <h1>Sign in</h1>
+    <form class="form" method="post" action="{{ url_for('login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Name <input name="username" required maxlength="40" value="{{ username }}" autocomplete="username" autofocus></label>
+      <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+    {% endif %}
+  </main>
+</body>
+</html>

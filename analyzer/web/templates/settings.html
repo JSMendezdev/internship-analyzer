@@ -1,6 +1,19 @@
 {% extends "base.html" %}
 {% import "_macros.html" as ui %}
-{% block title %}Settings · Internship Analyzer{% endblock %}
+{% block title %}Settings · Internship Analyzer
+<section class="panel">
+  <h2>Change password</h2>
+  <form class="form narrow-form" method="post" action="{{ url_for('change_password') }}">
+    {{ ui.csrf() }}
+    <label>Current password <input name="current" type="password" required autocomplete="current-password"></label>
+    <label>New password <input name="new" type="password" required minlength="10" autocomplete="new-password">
+      <span class="hint">At least 10 characters.</span></label>
+    <label>New password again <input name="confirm" type="password" required minlength="10" autocomplete="new-password"></label>
+    <div class="actions"><button class="btn" type="submit">Change password</button></div>
+  </form>
+  <p class="hint">Forgot it? Delete <span class="mono">web_account.json</span> in the project folder and create a new account. Your applications are not affected.</p>
+</section>
+{% endblock %}
 {% block content %}
 <header class="page-head"><div><h1>Settings</h1><p class="sub">How the applications list behaves. Nothing is ever deleted.</p></div></header>
 <form class="panel form" method="post" action="{{ url_for('settings_page') }}">

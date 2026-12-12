@@ -25,3 +25,6 @@ application_files/
 
 # Local preview configuration for the Claude desktop app
 .claude/
+
+# Web interface account (name and password hash; keep local)
+web_account.json
