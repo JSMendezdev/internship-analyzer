@@ -83,6 +83,7 @@ main { padding: 2rem 2.5rem 4rem; max-width: 1080px; width: 100%; }
 .card h2 a { color: var(--text); }
 .card-sub { color: var(--muted); margin: .1rem 0 0; font-size: .9rem; }
 .card-foot { color: var(--muted); font-size: .82rem; margin: .9rem 0 0; }
+.card-actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .75rem; }
 
 /* Summary numbers */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
@@ -90,6 +91,10 @@ main { padding: 2rem 2.5rem 4rem; max-width: 1080px; width: 100%; }
 .stat-num { font-size: 1.7rem; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat-num .of { font-size: .9rem; font-weight: 500; color: var(--muted); }
 .stat-label { color: var(--muted); font-size: .82rem; margin-top: .2rem; }
+.stat-link { color: var(--text); cursor: pointer; }
+.stat-link:hover { text-decoration: none; border-color: var(--primary); }
+.stat-link[aria-current] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.stat-link[aria-current] .stat-label { color: var(--primary); font-weight: 600; }
 .stats-small .stat { box-shadow: none; background: var(--bg); }
 .num-matched { color: var(--ok); } .num-partial { color: var(--warn); } .num-missing { color: var(--bad); }
 
@@ -219,5 +224,5 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .4rem; }
   .step-label { font-size: .68rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .chip, .sidebar nav a { transition: background-color .12s, color .12s, border-color .12s; }
+  .btn, .chip, .stat-link, .sidebar nav a { transition: box-shadow .12s, background-color .12s, color .12s, border-color .12s; }
 }

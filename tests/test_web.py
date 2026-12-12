@@ -393,3 +393,45 @@ def test_theme_switch_is_on_every_page(site):
     page = text(site.get("/"))
     assert 'data-theme-choice="light"' in page and 'data-theme-choice="dark"' in page
     assert page.index("theme.js") < page.index("style.css")  # applied before the page is drawn
+
+
+def test_summary_tiles_filter_the_list(site):
+    add(site)                                   # submitted
+    add(site, company="Beta", job_id="J2")      # -> interview
+    add(site, company="Gamma", job_id="J3")     # -> offer
+    add(site, company="Delta", job_id="J4")     # -> rejected
+    add(site, company="Draftco", job_id="J5", status="draft", applied="")
+    post(site, "/applications/2/status", status="interview")
+    post(site, "/applications/3/status", status="offer")
+    post(site, "/applications/4/status", status="rejected")
+    post(site, "/settings", archive_closed="1", no_response_weeks="6")
+    site.get("/")  # clear one-time messages
+
+    def cards(url):
+        return re.findall(r'<h2><a href="/applications/\d+">([^<]+)</a></h2>', text(site.get(url)))
+
+    assert cards("/?view=all") == ["Acme", "Beta", "Gamma", "Delta", "Draftco"]  # includes archived
+    assert cards("/?view=active") == ["Acme", "Beta", "Gamma"]
+    assert cards("/?view=progress") == ["Beta"]
+    assert cards("/?view=offers") == ["Gamma"]
+    assert cards("/?view=nonsense") == cards("/")  # unknown view = the normal list
+    page = text(site.get("/?view=progress"))
+    # Each tile's number equals the rows its link shows, and the chosen tile is marked.
+    counts = dict(re.findall(r'href="/\?view=(\w+)"[^>]*>\s*<span class="stat-num">(\d+)</span>', page))
+    assert counts == {"all": "5", "active": "3", "progress": "1", "offers": "1"}
+    assert re.search(r'href="/\?view=progress" aria-current="true"', page)
+    assert page.count('stat-link" href') == 4
+
+
+def test_cards_link_straight_to_the_posting(site):
+    add(site, posting=(io.BytesIO(b"We want Python."), "posting.txt"),
+        resume=(io.BytesIO(b"My resume"), "r.txt"))                       # saved copies
+    add(site, company="Beta", job_id="J2", link="https://example.com/job")  # only a link
+    add(site, company="Gamma", job_id="J3", link="javascript:alert(1)")     # unsafe link, nothing saved
+    page = text(site.get("/"))
+    assert 'href="/applications/1/files/posting"' in page and "View posting" in page
+    assert 'href="/applications/1/files/resume"' in page
+    assert 'href="https://example.com/job"' in page and "Open posting link" in page
+    assert "javascript:alert(1)" not in page
+    assert page.count("Details and update") == 3
+    assert site.get("/applications/1/files/posting").data == b"We want Python."

@@ -359,21 +359,27 @@ def create_app(
         wanted = request.args.get("status", "")
         view = request.args.get("view", "")
         archived = [(n, a) for n, a in numbered if is_archived(a, conf)]
+        # The four summary tiles are also filters. Each rule is written once and used both to
+        # count and to filter, so a tile's number always equals the rows it shows.
+        tiles = {
+            "all": ("Total", lambda a: True),
+            "active": ("Active", lambda a: a.status not in CLOSED and a.status != "draft"),
+            "progress": ("Assessment or interview", lambda a: a.status in ("assessment", "interview")),
+            "offers": ("Offers", lambda a: a.status == "offer"),
+        }
         if wanted in STATUSES:
             shown = [(n, a) for n, a in numbered if a.status == wanted]
         elif view == "archived":
             shown = archived
+        elif view in tiles:
+            shown = [(n, a) for n, a in numbered if tiles[view][1](a)]
         else:
+            view = ""
             shown = [(n, a) for n, a in numbered if not is_archived(a, conf)]
-        stats = {
-            "total": len(apps),
-            "active": sum(a.status not in CLOSED and a.status != "draft" for a in apps),
-            "in_progress": sum(a.status in ("assessment", "interview") for a in apps),
-            "offers": sum(a.status == "offer" for a in apps),
-        }
+        stats = [(key, label, sum(rule(a) for a in apps)) for key, (label, rule) in tiles.items()]
         used = [s for s in STATUSES if any(a.status == s for a in apps)]
         return render_template(
-            "dashboard.html", rows=[(n, a, stepper(a)) for n, a in shown], stats=stats,
+            "dashboard.html", rows=[(n, a, stepper(a)) for n, a in shown], stats=stats, total=len(apps),
             wanted=wanted, view=view, used=used, archived_count=len(archived), conf=conf,
             nav="applications",
         )
