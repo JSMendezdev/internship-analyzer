@@ -2,7 +2,7 @@
 
 **v1.1.** The analyzer, the skills-gap report, the application tracker and a browser interface are built and their tests pass. The known gaps below are open, not resolved.
 
-Tests: 196 passing (`python -m pytest`). They use fakes in place of the API, so they check this project's logic, not the model.
+Tests: 206 passing (`python -m pytest`). They use fakes in place of the API, so they check this project's logic, not the model.
 
 ## 1. Built and verified
 
@@ -20,14 +20,14 @@ Tests: 196 passing (`python -m pytest`). They use fakes in place of the API, so 
 | Certifications in the profile are citable evidence | `analyzer/profile.py` | `tests/test_profile.py` |
 | Skills-gap report across all analyzed postings, no API calls | `analyzer/gaps.py` | `tests/test_gaps.py` |
 | Application tracker: add/update/list with progress bars, filters, archive, no-response rule, duplicate refusal | `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py` | `tests/test_applications.py`, `test_tracker_view.py`, `test_track_cli.py`, `test_tracker_settings.py` |
-| Browser interface (`python -m analyzer.web`): applications, postings, skills gaps, settings. Local only: binds to 127.0.0.1, checks the Host header, requires a secret token on every form, strict Content-Security-Policy, all text escaped | `analyzer/web/` | `tests/test_web.py` |
+| Browser interface (`python -m analyzer.web`): applications, postings, skills gaps, settings. One account created on first run and required for every page (scrypt password hash, lockout after 5 wrong tries); Auto/Light/Dark switch. Local only: binds to 127.0.0.1, checks the Host header, requires a secret token on every form, strict Content-Security-Policy, all text escaped | `analyzer/web/` | `tests/test_web.py` |
 | Exact saved copies of résumés and postings (SHA-256 named, tamper-checked) and the "why was I invited?" comparison | `analyzer/snapshots.py`, `documents.py`, `why.py` | `tests/test_snapshots.py`, `tests/test_why.py` |
 
 **Beyond the tests.** The tool has been run against the real API on real internship postings (not included in this repository). Failure handling was also exercised for real with an unreachable server and an invalid key. The three stop-reason branches in `llm.py` were mutation-checked: deleting each check made its test fail.
 
 ## 2. Known gaps
 
-- **Browser interface: partly hand-checked.** Every page was opened in a real browser, and adding an application was done through the real form. File uploads and the two buttons that call the API are covered by tests with a fake model only. It has no login and must not be exposed to a network.
+- **Browser interface: partly hand-checked.** Every page was opened in a real browser, and adding an application was done through the real form. File uploads and the two buttons that call the API are covered by tests with a fake model only. Creating the account and the theme switch were also tried by hand; signing out, the lockout and changing the password are covered by tests only. The login protects the pages, not the data files, and the app must not be exposed to a network.
 
 - **Fresh extractions of the same posting can differ a lot.** In testing, one unchanged posting gave 25 skill requirements in one extraction and 12 in another. The cache keeps a posting stable only once it is extracted, so counts from different fresh extractions are not comparable.
 - **Borderline matches vary between runs.** Matching calls the model every run. With an identical cached extraction, two runs gave different partial/missing counts.

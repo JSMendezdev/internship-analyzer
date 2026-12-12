@@ -59,11 +59,15 @@ Then open <http://127.0.0.1:8737>. On macOS you can instead double-click `start.
 - **Applications:** every application with a progress bar, status filters and the archive. Add one, change its status, add notes, upload the résumé and posting you sent, view the saved copies, and run the "why was I invited?" comparison.
 - **Postings:** paste a posting's text to analyze it, then read every requirement with its verdict, the cited evidence and the reason.
 - **Skills gaps:** what your postings ask for most that your profile doesn't state.
-- **Settings:** the archive and no-response rules.
+- **Settings:** the archive and no-response rules, and changing your password.
+
+**Your account.** The first time you open the app it asks you to create one account: a name and a password of at least 10 characters. After that every page needs that login, and five wrong tries in a row pause logins for 30 seconds. Only a salted hash of the password is saved, in `web_account.json` (git-ignored, readable only by you). Forgot it? Delete that file and you'll be asked to create a new account; your applications are not affected. The login keeps other people out of the *pages*. Your data files are protected by your computer's own login, so lock your screen when you step away.
+
+**Light and dark.** The switch in the sidebar offers Auto (follow the computer), Light or Dark, remembered in that browser.
 
 The pages call the same functions as the commands below, so both always agree, and you can mix them freely. Buttons that use the Anthropic API say so; everything else is free.
 
-**It is private by design.** It answers only on this computer (`127.0.0.1`), refuses requests addressed to any other name, requires a secret token on every form so another website cannot submit one for you, and shows all posting and résumé text as plain text, never as code. Don't change it to listen on `0.0.0.0` or put it on the internet: it has no login.
+**It is private by design.** It answers only on this computer (`127.0.0.1`), refuses requests addressed to any other name, requires your login for every page, requires a secret token on every form so another website cannot submit one for you, and shows all posting and résumé text as plain text, never as code. Don't change it to listen on `0.0.0.0` or put it on the internet: it is built for one person on one computer, with no encryption in transit.
 
 ## What should I learn next?
 
@@ -143,7 +147,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 .venv/bin/python -m pytest
 ```
 
-196 tests. They use fakes in place of the API, so they need no key and cost nothing.
+206 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -180,4 +184,4 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/web/`: the browser interface (`__init__.py` has every page; `templates/` the HTML; `static/` the stylesheet)
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
-- `tests/`: 196 tests, no API calls
+- `tests/`: 206 tests, no API calls
