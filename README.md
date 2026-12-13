@@ -65,6 +65,8 @@ Then open <http://127.0.0.1:8737>. On macOS you can instead double-click `start.
 
 **The sign-in animation.** Behind the sign-in form, a 36-second illustrated loop tells a short story: graduation, the interview, a snowy evening, and an offer accepted in this app. It is drawn in code (SVG and CSS), so there is no video file and nothing is downloaded. It is hidden on small screens and replaced by a still picture if your computer is set to reduce motion.
 
+**Your own video instead.** Put MP4 clips named `1.mp4`, `2.mp4`, ... (up to `9.mp4`) in a folder called `login_video` inside the project folder. The sign-in page then plays them in order, muted, followed by the drawn offer scene, and repeats. Remove the files to go back to the drawing. The folder is git-ignored. The clips can be seen without signing in (they play on the sign-in page), so don't put anything private in them.
+
 **Light and dark.** The switch in the sidebar offers Auto (follow the computer), Light or Dark, remembered in that browser.
 
 The pages call the same functions as the commands below, so both always agree, and you can mix them freely. Buttons that use the Anthropic API say so; everything else is free.
@@ -149,7 +151,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 .venv/bin/python -m pytest
 ```
 
-209 tests. They use fakes in place of the API, so they need no key and cost nothing.
+211 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -186,4 +188,4 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/web/`: the browser interface (`__init__.py` has every page; `templates/` the HTML; `static/` the stylesheet)
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
-- `tests/`: 209 tests, no API calls
+- `tests/`: 211 tests, no API calls
