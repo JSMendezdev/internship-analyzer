@@ -311,3 +311,15 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .4rem; }
 @keyframes app { 0%, 87.6% { opacity: 0; } 89%, 100% { opacity: 1; } }
 @keyframes pop { 0%, 89.5% { transform: scale(0); } 90.6% { transform: scale(1.35); } 91.4%, 100% { transform: scale(1); } }
 @keyframes confetti4 { 0%, 90% { opacity: 0; transform: translateY(0); } 90.8% { opacity: 1; } 98% { opacity: 1; transform: translateY(600px); } 98.5%, 100% { opacity: 0; transform: translateY(600px); } }
+
+/* Your own clips, when login_video/ has any: the video covers the drawn story. After the last
+   clip, story.js adds "play" and only the drawn offer scene runs once (9 of the loop's 36 seconds,
+   reached with a negative delay), then the clips start again. */
+.story-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #0c0f16; }
+.story-video ~ .auth-card, .story-video ~ * .auth-card { z-index: 2; }
+.story-video[hidden] { display: none; }
+@media (max-width: 819px) { .story-video { display: none; } }
+.story-finale .scene-1, .story-finale .scene-2, .story-finale .scene-3 { display: none; }
+.story-finale:not(.play) .scene-4, .story-finale:not(.play) .scene-4 * { animation: none; }
+.story-finale.play .scene-4, .story-finale.play .scene-4 * { animation-delay: -27s; animation-iteration-count: 1; animation-fill-mode: both; }
+@media (prefers-reduced-motion: reduce) { .story-finale .scene-4 { opacity: 1; } .story-finale .app { opacity: 1; } .story-finale .mail, .story-finale .cursor { opacity: 0; } }

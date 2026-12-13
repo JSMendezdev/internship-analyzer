@@ -446,3 +446,36 @@ def test_sign_in_page_has_the_animated_story_and_stays_within_the_security_polic
         assert "style=" not in page and "<style" not in page and "onload" not in page
         assert "<script>" not in page
     assert 'class="story"' not in text(site.get("/"))  # only on the sign-in pages
+
+
+# ---------- your own video clips behind the sign-in page ----------
+
+def test_without_clips_the_drawn_story_plays_and_no_video_is_offered(site):
+    r = client_for(site.dir).get("/login")
+    assert "story-video" not in text(r) and "story.js" not in text(r)
+    assert "media-src 'self'" in r.headers["Content-Security-Policy"]
+    assert client_for(site.dir).get("/login-video/1").status_code == 404
+
+
+def test_clips_in_the_folder_play_in_order_and_nothing_else_is_reachable(site):
+    folder = site.dir / "login_video"
+    folder.mkdir()
+    (folder / "2.mp4").write_bytes(b"second clip bytes")
+    (folder / "1.mp4").write_bytes(b"first clip bytes")
+    (folder / "10.mp4").write_bytes(b"too many")
+    (folder / "notes.txt").write_text("private note")
+    (folder / "3.mp4").symlink_to(site.dir / "applications.yaml")  # a link out of the folder
+    stranger = client_for(site.dir)  # the sign-in page is seen before logging in
+    page = text(stranger.get("/login"))
+    assert 'data-clips="/login-video/1 /login-video/2"' in page and "story-finale" in page
+    assert "style=" not in page and "<script>" not in page
+    r = stranger.get("/login-video/1")
+    assert r.status_code == 200 and r.data == b"first clip bytes" and r.mimetype == "video/mp4"
+    assert "no-store" not in r.headers.get("Cache-Control", "")
+    assert stranger.get("/login-video/1", headers={"Range": "bytes=0-4"}).status_code == 206  # seeking
+    for bad in ("/login-video/3", "/login-video/10", "/login-video/0", "/login-video/notes.txt",
+                "/login-video/../applications.yaml"):
+        assert stranger.get(bad).status_code in (302, 404), bad
+        assert b"private note" not in stranger.get(bad).data
+    assert "story-video" not in text(site.get("/"))  # only on the sign-in pages
+    assert stranger.get("/").headers["Cache-Control"] == "no-store"

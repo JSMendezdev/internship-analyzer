@@ -1,6 +1,10 @@
 {# The animated story behind the sign-in page. Decoration only: hidden from screen readers.
    No style="" attributes anywhere (the page's security policy blocks them); all motion is in style.css. #}
-<div class="story" aria-hidden="true">
+{% if clips %}
+<video class="story-video" aria-hidden="true" muted playsinline preload="none" tabindex="-1" data-clips="{{ clips | join(' ') }}"></video>
+<script src="{{ url_for('static', filename='story.js') }}" defer></script>
+{% endif %}
+<div class="story{% if clips %} story-finale{% endif %}" aria-hidden="true">
   <svg class="scene scene-1" viewBox="0 0 1600 900" preserveAspectRatio="xMinYMid slice" focusable="false">
     <rect width="1600" height="900" fill="#0d1226"/>
     <rect y="0" width="1600" height="70" fill="#4a1220"/>

@@ -52,7 +52,9 @@ CATEGORY_ORDER = ["required_skills", "preferred_skills", "tech_stack", "responsi
 MIN_PASSWORD_CHARS = 10
 MAX_LOGIN_FAILURES = 5  # in a row, before logins pause
 LOCKOUT_SECONDS = 30
-OPEN_PAGES = {"static", "login", "setup"}  # reachable without being logged in
+OPEN_PAGES = {"static", "login", "setup", "login_video"}  # reachable without being logged in
+
+MAX_CLIPS = 9  # login_video/1.mp4 ... 9.mp4
 
 MIME = {".pdf": "application/pdf", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8"}
 
@@ -174,12 +176,13 @@ def create_app(
     @app.after_request
     def _headers(response):
         response.headers["Content-Security-Policy"] = (
-            "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; "
+            "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; media-src 'self'; "
             "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Cache-Control"] = "no-store"  # pages hold personal data
+        if request.endpoint != "login_video":  # the clips are decoration, and replaying needs the cache
+            response.headers["Cache-Control"] = "no-store"  # pages hold personal data
         return response
 
     # Available in every template, including imported macros.
@@ -199,6 +202,29 @@ def create_app(
     @app.context_processor
     def _user():
         return {"current_user": session.get("user")}
+
+    # ---------- optional video behind the sign-in page ----------
+
+    video_dir = base_dir / "login_video"  # git-ignored; you put 1.mp4, 2.mp4, ... here
+
+    def clip_numbers() -> list[int]:
+        """Which of 1.mp4 ... 9.mp4 exist, in playing order. Nothing else in the folder counts."""
+        return [n for n in range(1, MAX_CLIPS + 1)
+                if (video_dir / f"{n}.mp4").is_file() and not (video_dir / f"{n}.mp4").is_symlink()]
+
+    @app.context_processor
+    def _clips():
+        if request.endpoint not in ("login", "setup"):
+            return {}
+        return {"clips": [url_for("login_video", number=n) for n in clip_numbers()]}
+
+    @app.get("/login-video/<int:number>")
+    def login_video(number: int):
+        # Open without a login, because it plays on the sign-in page. The address can only be a
+        # number, and only a number from the list above is served, so no other file is reachable.
+        if number not in clip_numbers():
+            abort(404)
+        return send_file(video_dir / f"{number}.mp4", mimetype="video/mp4", conditional=True, max_age=3600)
 
     # ---------- signing in and out ----------
 
