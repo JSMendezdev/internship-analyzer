@@ -1,0 +1,55 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		1A0000000000000000000001 /* TrackerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1A0000000000000000000009 /* TrackerCore */; };
+		1A0000000000000000000002 /* InternshipTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = InternshipTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A0000000000000000000003 /* InternshipTracker */ = {isa = PBXFileSystemSynchronizedRootGroup; path = InternshipTracker; sourceTree = "<group>"; };
+		1A0000000000000000000004 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (1A0000000000000000000001 /* TrackerCore in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		1A0000000000000000000005 = {isa = PBXGroup; children = (1A0000000000000000000003 /* InternshipTracker */, 1A0000000000000000000006 /* Products */, ); sourceTree = "<group>"; };
+		1A0000000000000000000006 /* Products */ = {isa = PBXGroup; children = (1A0000000000000000000002 /* InternshipTracker.app */, ); name = Products; sourceTree = "<group>"; };
+		1A0000000000000000000007 /* InternshipTracker */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1A0000000000000000000010;
+			buildPhases = (1A0000000000000000000008 /* Sources */, 1A0000000000000000000004 /* Frameworks */, 1A000000000000000000000A /* Resources */, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (1A0000000000000000000003 /* InternshipTracker */, );
+			name = InternshipTracker;
+			packageProductDependencies = (1A0000000000000000000009 /* TrackerCore */, );
+			productName = InternshipTracker;
+			productReference = 1A0000000000000000000002 /* InternshipTracker.app */;
+			productType = "com.apple.product-type.application";
+		};
+		1A0000000000000000000008 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		1A000000000000000000000A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		1A0000000000000000000009 /* TrackerCore */ = {isa = XCSwiftPackageProductDependency; productName = TrackerCore; };
+		1A000000000000000000000B /* TrackerCore package */ = {isa = XCLocalSwiftPackageReference; relativePath = ../TrackerCore; };
+		1A000000000000000000000C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; TargetAttributes = {1A0000000000000000000007 = {CreatedOnToolsVersion = 26.0; }; }; };
+			buildConfigurationList = 1A000000000000000000000D;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = 1A0000000000000000000005;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (1A000000000000000000000B /* TrackerCore package */, );
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 1A0000000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (1A0000000000000000000007 /* InternshipTracker */, );
+		};
+		1A000000000000000000000E /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; GCC_OPTIMIZATION_LEVEL = 0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+		1A000000000000000000000F /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES; }; name = Release; };
+		1A000000000000000000000D /* Project configs */ = {isa = XCConfigurationList; buildConfigurations = (1A000000000000000000000E, 1A000000000000000000000F, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		1A0000000000000000000011 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Internship Tracker"; INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your applications private when someone else holds your phone."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); MARKETING_VERSION = 0.1; PRODUCT_BUNDLE_IDENTIFIER = org.internshipanalyzer.tracker; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		1A0000000000000000000012 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Internship Tracker"; INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID keeps your applications private when someone else holds your phone."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); MARKETING_VERSION = 0.1; PRODUCT_BUNDLE_IDENTIFIER = org.internshipanalyzer.tracker; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		1A0000000000000000000010 /* Target configs */ = {isa = XCConfigurationList; buildConfigurations = (1A0000000000000000000011, 1A0000000000000000000012, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = 1A000000000000000000000C /* Project object */;
+}

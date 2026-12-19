@@ -25,6 +25,8 @@ Tests: 212 passing (`python -m pytest`). They use fakes in place of the API, so 
 
 **Beyond the tests.** The tool has been run against the real API on real internship postings (not included in this repository). Failure handling was also exercised for real with an unreachable server and an invalid key. The three stop-reason branches in `llm.py` were mutation-checked: deleting each check made its test fail.
 
+**iPhone app (`ios/`):** 12 core tests pass (`cd ios/TrackerCore && swift test`). Every screen was checked by hand in the iOS simulator, including Delete all my data and the Face ID lock. Not run on a real iPhone; the lock's passcode fallback is untested.
+
 ## 2. Known gaps
 
 - **Browser interface: partly hand-checked.** Every page was opened in a real browser, and adding an application was done through the real form. File uploads and the two buttons that call the API are covered by tests with a fake model only. Creating the account and the theme switch were also tried by hand; signing out, the lockout and changing the password are covered by tests only. The login protects the pages, not the data files, and the app must not be exposed to a network.

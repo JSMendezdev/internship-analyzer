@@ -145,6 +145,10 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 
 
 
+## iPhone app (early version)
+
+`ios/` holds a private, on-device tracker for iPhone: the same statuses and summary numbers as the desktop tracker, no account, no internet use, an optional Face ID lock, and a two-tap **Delete all my data**. It is source code to build with Xcode, not an App Store app. See [ios/README.md](ios/README.md) for what is and is not checked.
+
 ## Run the tests
 
 ```bash

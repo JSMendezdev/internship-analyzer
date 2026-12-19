@@ -31,3 +31,9 @@ web_account.json
 
 # Your own sign-in page video clips (keep local)
 login_video/
+
+# iPhone app build output
+ios/**/.build/
+ios/**/xcuserdata/
+ios/**/DerivedData/
+*.xcresult
