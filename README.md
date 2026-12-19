@@ -193,3 +193,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
 - `tests/`: 212 tests, no API calls
+
+## Licence
+
+Free to use, change and share under the [MIT licence](LICENSE).
