@@ -73,6 +73,10 @@ The pages call the same functions as the commands below, so both always agree, a
 
 **It is private by design.** It answers only on this computer (`127.0.0.1`), refuses requests addressed to any other name, requires your login for every page, requires a secret token on every form so another website cannot submit one for you, and shows all posting and résumé text as plain text, never as code. Don't change it to listen on `0.0.0.0` or put it on the internet: it is built for one person on one computer, with no encryption in transit.
 
+## To apply list
+
+Add a posting you plan to apply to with the status **Draft**, and optionally an apply-by date. The **To apply** tile on the dashboard lists your drafts with the nearest deadline first and shows the days left. Press **I applied** on a card once you have submitted: it becomes Submitted and is dated today.
+
 ## Application kit
 
 On an analyzed posting, press **Application kit**. It gathers what you need to apply, ready to paste:
@@ -166,7 +170,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 .venv/bin/python -m pytest
 ```
 
-226 tests. They use fakes in place of the API, so they need no key and cost nothing.
+229 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -203,7 +207,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/web/`: the browser interface (`__init__.py` has every page; `templates/` the HTML; `static/` the stylesheet)
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
-- `tests/`: 226 tests, no API calls
+- `tests/`: 229 tests, no API calls
 
 ## Licence
 

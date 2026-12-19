@@ -7,6 +7,11 @@
 | Browser interface | A local web app over the same functions as the command line. | built in v1.1 (`python -m analyzer.web`) |
 | Posting clustering | Group similar postings (e.g. by required skills and tech stack) so related roles can be reviewed together. | deferred: little value with a handful of postings; revisit with 30+ |
 
+### To apply list, built 2026-12-19
+
+- Done: apply-by date on an application; "To apply" tile listing drafts by nearest deadline; "I applied" button.
+- Later: the same list in the iPhone app; a reminder when a deadline is close.
+
 ### Application kit, built 2026-12-19
 
 - Done: kit page per analyzed posting (blockers, skills to list, what to mention, saved answers, link to the tracker); saved answers page.
