@@ -479,3 +479,22 @@ def test_clips_in_the_folder_play_in_order_and_nothing_else_is_reachable(site):
         assert b"private note" not in stranger.get(bad).data
     assert "story-video" not in text(site.get("/"))  # only on the sign-in pages
     assert stranger.get("/").headers["Cache-Control"] == "no-store"
+
+
+def test_the_posting_link_can_be_set_changed_and_cleared_later(site):
+    add(site)
+    good = "https://example.com/jobs/J1?ref=a"
+    post(site, "/applications/1/link", link=f"  {good} ")
+    assert load_applications(site.dir / "applications.yaml")[0].link == good
+    assert "Open posting" in text(site.get("/applications/1")) and "Open posting link" in text(site.get("/"))
+    for bad in ("javascript:alert(1)", "file:///etc/passwd", "ftp://example.com/job", "javascript://example.com/%0aalert(1)",
+                "example.com/job", "https://", "https://a b.com"):
+        post(site, "/applications/1/link", link=bad)
+        assert load_applications(site.dir / "applications.yaml")[0].link == good, bad  # unchanged
+    assert "must be a web address" in text(site.get("/applications/1"))
+    post(site, "/applications/1/link", link="")
+    assert load_applications(site.dir / "applications.yaml")[0].link is None
+    assert post(site, "/applications/9/link", link=good).status_code == 404
+    stranger = client_for(site.dir)
+    stranger.post("/applications/1/link", data={"csrf_token": stranger.token, "link": good})
+    assert load_applications(site.dir / "applications.yaml")[0].link is None  # needs the login

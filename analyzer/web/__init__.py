@@ -22,6 +22,7 @@ import tempfile
 import time
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Callable, List, Optional, Tuple
 
 from flask import Flask, abort, flash, redirect, render_template, request, send_file, session, url_for
@@ -497,6 +498,22 @@ def create_app(
             line = f"{today().isoformat()}: {note}"
             a.notes = f"{a.notes}\n{line}" if a.notes else line
         save_applications(apps_file, apps)
+        return redirect(url_for("application_detail", number=number))
+
+    @app.post("/applications/<int:number>/link")
+    def application_link(number: int):
+        """Set, change or clear the posting link of an existing application."""
+        apps = load_all()
+        a = get_or_404(apps, number)
+        link = request.form.get("link", "").strip()
+        parts = urlsplit(link)
+        if link and (parts.scheme not in ("https", "http") or not parts.netloc or len(link) > 2000
+                     or any(c.isspace() for c in link)):
+            flash("The link must be a web address starting with https:// or http://.", "error")
+            return redirect(url_for("application_detail", number=number))
+        a.link = link or None
+        save_applications(apps_file, apps)
+        flash("Posting link saved." if link else "Posting link removed.", "success")
         return redirect(url_for("application_detail", number=number))
 
     @app.post("/applications/<int:number>/attach")

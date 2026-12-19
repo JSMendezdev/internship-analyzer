@@ -39,6 +39,14 @@
       <div class="actions"><button class="btn btn-primary" type="submit">Save update</button></div>
       <p class="hint">Saving also sets “last checked” to today.</p>
     </form>
+    <form class="form" method="post" action="{{ url_for('application_link', number=number) }}">
+      {{ ui.csrf() }}
+      <label>Posting link
+        <input name="link" type="url" maxlength="2000" value="{{ a.link if a.link and (a.link.startswith('https://') or a.link.startswith('http://')) else '' }}" placeholder="https://…">
+      </label>
+      <div class="actions"><button class="btn" type="submit">Save link</button></div>
+      <p class="hint">Leave empty and save to remove the link.</p>
+    </form>
   </section>
 
   <section class="panel">
