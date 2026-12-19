@@ -7,6 +7,13 @@
 | Browser interface | A local web app over the same functions as the command line. | built in v1.1 (`python -m analyzer.web`) |
 | Posting clustering | Group similar postings (e.g. by required skills and tech stack) so related roles can be reviewed together. | deferred: little value with a handful of postings; revisit with 30+ |
 
+### Application kit, built 2026-12-19
+
+- Done: kit page per analyzed posting (blockers, skills to list, what to mention, saved answers, link to the tracker); saved answers page.
+- Later: suggest which saved résumé fits a posting best (needs one API comparison per résumé).
+- Later: draft a "why this role" paragraph from the cited evidence (API call; must stay within the profile).
+- Not planned: filling in or submitting company forms automatically. Sites differ, block automation, and require the applicant to certify the answers personally.
+
 ## Later
 
 - Editing an application's details in the browser (today only status, notes and files can change there).

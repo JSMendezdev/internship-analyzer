@@ -73,6 +73,17 @@ The pages call the same functions as the commands below, so both always agree, a
 
 **It is private by design.** It answers only on this computer (`127.0.0.1`), refuses requests addressed to any other name, requires your login for every page, requires a secret token on every form so another website cannot submit one for you, and shows all posting and résumé text as plain text, never as code. Don't change it to listen on `0.0.0.0` or put it on the internet: it is built for one person on one computer, with no encryption in transit.
 
+## Application kit
+
+On an analyzed posting, press **Application kit**. It gathers what you need to apply, ready to paste:
+
+- **Before you apply:** required skills your profile does not show, and the posting's own conditions (GPA, work authorization, dates) to read for yourself.
+- **Skills to list:** the skills from your profile that the posting asks for, in your wording.
+- **What to mention:** each requirement paired with the profile item that supports it.
+- **Your saved answers:** answers you reuse on every form (school, graduation date, work authorization). Add them once under **Saved answers**; they are kept in `application_answers.yaml` on your computer and are git-ignored.
+
+The kit does not apply for you. It fills in no forms, opens no accounts and sends nothing: you paste, review and press Submit on the company's site yourself. It makes no API call, so it costs nothing.
+
 ## What should I learn next?
 
 ```bash
@@ -155,7 +166,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 .venv/bin/python -m pytest
 ```
 
-212 tests. They use fakes in place of the API, so they need no key and cost nothing.
+226 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -192,7 +203,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/web/`: the browser interface (`__init__.py` has every page; `templates/` the HTML; `static/` the stylesheet)
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
-- `tests/`: 212 tests, no API calls
+- `tests/`: 226 tests, no API calls
 
 ## Licence
 
