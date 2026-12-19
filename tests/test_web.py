@@ -418,9 +418,10 @@ def test_summary_tiles_filter_the_list(site):
     page = text(site.get("/?view=progress"))
     # Each tile's number equals the rows its link shows, and the chosen tile is marked.
     counts = dict(re.findall(r'href="/\?view=(\w+)"[^>]*>\s*<span class="stat-num">(\d+)</span>', page))
-    assert counts == {"all": "5", "active": "3", "progress": "1", "offers": "1"}
+    assert counts == {"all": "5", "todo": "1", "active": "3", "progress": "1", "offers": "1"}
+    assert cards("/?view=todo") == ["Draftco"]
     assert re.search(r'href="/\?view=progress" aria-current="true"', page)
-    assert page.count('stat-link" href') == 4
+    assert page.count('stat-link" href') == 5
 
 
 def test_cards_link_straight_to_the_posting(site):
@@ -556,3 +557,50 @@ def test_a_damaged_answers_file_shows_a_message_instead_of_an_error_page(site):
     assert r.status_code == 200 and "could not be read" in text(r)
     assert post(site, "/answers", label="a", text="b").status_code == 400
     assert (site.dir / "application_answers.yaml").read_text() == "just text"  # never overwritten
+
+
+def test_to_apply_lists_drafts_with_the_nearest_deadline_first(site):
+    add(site, company="NoDate", status="draft", applied="", job_id="A")
+    add(site, company="Later", status="draft", applied="", job_id="B", deadline="2027-02-01")
+    add(site, company="Sent", job_id="C", deadline="2026-12-12")           # not a draft: never listed
+    add(site, company="Soon", status="draft", applied="", job_id="D", deadline="2026-12-14")
+    add(site, company="Late", status="draft", applied="", job_id="E", deadline="2026-12-01")
+    page = text(site.get("/?view=todo"))
+    assert re.findall(r'<h2><a href="/applications/\d+">([^<]+)</a></h2>', page) == ["Late", "Soon", "Later", "NoDate"]
+    assert 'due-late">Deadline passed (2026-12-01)' in page
+    assert 'due-soon">Apply by 2026-12-14 · 3 days left' in page
+    assert 'due-ok">Apply by 2027-02-01 · 52 days left' in page
+    assert "2026-12-12" not in page and page.count("I applied") == 4
+    assert "I applied" not in text(site.get("/?view=active"))  # only drafts get the button
+    assert add(site, company="Bad", status="draft", applied="", job_id="F", deadline="soon").status_code == 400
+
+
+def test_i_applied_moves_a_draft_to_submitted_and_dates_it(site):
+    add(site, status="draft", applied="", deadline="2026-12-20")
+    post(site, "/applications/1/status", status="submitted")
+    a = load_applications(site.dir / "applications.yaml")[0]
+    assert (a.status, a.date_applied) == ("submitted", TODAY)
+    assert [h.status for h in a.history] == ["draft", "submitted"]
+    page = text(site.get("/"))
+    assert "I applied" not in page and "days left" not in page  # a deadline stops nagging once sent
+    assert "Nothing waiting" in text(site.get("/?view=todo"))
+    add(site, company="Old", job_id="J9", applied="2026-11-01")
+    post(site, "/applications/2/status", status="interview")
+    assert load_applications(site.dir / "applications.yaml")[1].date_applied == date(2026, 11, 1)  # kept
+
+
+def test_the_deadline_can_be_set_changed_and_cleared_later(site):
+    add(site, status="draft", applied="")
+    post(site, "/applications/1/deadline", deadline="2026-12-11")
+    assert load_applications(site.dir / "applications.yaml")[0].deadline == TODAY
+    assert "Due today (2026-12-11)" in text(site.get("/applications/1"))
+    for bad in ("tomorrow", "2026-13-40", "12/31/2026"):
+        post(site, "/applications/1/deadline", deadline=bad)
+        assert load_applications(site.dir / "applications.yaml")[0].deadline == TODAY, bad
+    assert "must be a date like" in text(site.get("/applications/1"))
+    post(site, "/applications/1/deadline", deadline="")
+    assert load_applications(site.dir / "applications.yaml")[0].deadline is None
+    assert post(site, "/applications/9/deadline", deadline="2027-01-01").status_code == 404
+    stranger = client_for(site.dir)
+    stranger.post("/applications/1/deadline", data={"csrf_token": stranger.token, "deadline": "2027-01-01"})
+    assert load_applications(site.dir / "applications.yaml")[0].deadline is None  # needs the login

@@ -60,6 +60,7 @@ class Application(BaseModel):
     job_id: Optional[str] = None
     link: Optional[str] = None
     date_applied: Optional[date] = None
+    deadline: Optional[date] = None  # the posting's apply-by date, if it has one
     last_checked: Optional[date] = None
     notes: Optional[str] = None
     resume_sent: Optional[str] = None

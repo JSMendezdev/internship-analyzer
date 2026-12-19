@@ -86,7 +86,7 @@ main { padding: 2rem 2.5rem 4rem; max-width: 1080px; width: 100%; }
 .card-actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .75rem; }
 
 /* Summary numbers */
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
 .stat { padding: .9rem 1rem; display: flex; flex-direction: column; }
 .stat-num { font-size: 1.7rem; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat-num .of { font-size: .9rem; font-weight: 500; color: var(--muted); }
@@ -329,3 +329,10 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .4rem; }
 .paste { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; flex: 1; }
 .copy-row .btn { flex: none; }
 .tag-careful { background: var(--warn-bg); color: var(--warn); }
+
+/* To apply: a draft's deadline */
+.due { margin: .75rem 0 0; font-size: .85rem; font-weight: 600; color: var(--muted); }
+dd .due { margin: 0 0 0 .4rem; }
+.due-soon { color: var(--warn); }
+.due-late { color: var(--bad); }
+.card-actions form { display: inline; }

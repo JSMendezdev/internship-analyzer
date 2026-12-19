@@ -44,7 +44,8 @@ from analyzer.snapshots import (
     MAX_SNAPSHOT_BYTES, SnapshotError, read_snapshot, save_snapshot, saved_copy_state,
 )
 from analyzer.tracker import (
-    CLOSED, ENDED, LABELS, STAGES, apply_no_response_rule, is_archived, reached_stages,
+    CLOSED, ENDED, LABELS, STAGES, apply_no_response_rule, deadline_note, is_archived, reached_stages,
+    to_apply_order,
 )
 from analyzer.tracker_settings import TrackerSettings, load_or_create_settings, save_settings
 from analyzer.why import CATEGORY_TITLES, build_why_report
@@ -389,10 +390,11 @@ def create_app(
         wanted = request.args.get("status", "")
         view = request.args.get("view", "")
         archived = [(n, a) for n, a in numbered if is_archived(a, conf)]
-        # The four summary tiles are also filters. Each rule is written once and used both to
+        # The summary tiles are also filters. Each rule is written once and used both to
         # count and to filter, so a tile's number always equals the rows it shows.
         tiles = {
             "all": ("Total", lambda a: True),
+            "todo": ("To apply", lambda a: a.status == "draft"),
             "active": ("Active", lambda a: a.status not in CLOSED and a.status != "draft"),
             "progress": ("Assessment or interview", lambda a: a.status in ("assessment", "interview")),
             "offers": ("Offers", lambda a: a.status == "offer"),
@@ -401,6 +403,8 @@ def create_app(
             shown = [(n, a) for n, a in numbered if a.status == wanted]
         elif view == "archived":
             shown = archived
+        elif view == "todo":
+            shown = to_apply_order(numbered)  # nearest deadline first
         elif view in tiles:
             shown = [(n, a) for n, a in numbered if tiles[view][1](a)]
         else:
@@ -409,7 +413,7 @@ def create_app(
         stats = [(key, label, sum(rule(a) for a in apps)) for key, (label, rule) in tiles.items()]
         used = [s for s in STATUSES if any(a.status == s for a in apps)]
         return render_template(
-            "dashboard.html", rows=[(n, a, stepper(a)) for n, a in shown], stats=stats, total=len(apps),
+            "dashboard.html", rows=[(n, a, stepper(a), deadline_note(a, today())) for n, a in shown], stats=stats, total=len(apps),
             wanted=wanted, view=view, used=used, archived_count=len(archived), conf=conf,
             nav="applications",
         )
@@ -438,6 +442,12 @@ def create_app(
                 applied = date.fromisoformat(form["applied"])
             except ValueError:
                 problems.append("The date applied must look like 2026-12-31.")
+        deadline = None
+        if form.get("deadline"):
+            try:
+                deadline = date.fromisoformat(form["deadline"])
+            except ValueError:
+                problems.append("The deadline must look like 2027-01-31.")
         apps = load_all()
         if not problems and not form.get("allow_duplicate"):
             dup = find_duplicate(apps, company, role, job_id)
@@ -453,7 +463,8 @@ def create_app(
             applied = today()
         new = Application(
             company=company, role=role, status=status, job_id=job_id,
-            link=form.get("link", "").strip() or None, date_applied=applied, last_checked=today(),
+            link=form.get("link", "").strip() or None, date_applied=applied, deadline=deadline,
+            last_checked=today(),
             notes=form.get("notes", "").strip() or None,
             history=[StatusChange(status=status, date=applied or today())],
         )
@@ -477,6 +488,7 @@ def create_app(
             files.append({"label": label, "kind": kind, "snap": snap, "state": state,
                           "name": Path(snap.original).name if snap else None})
         return render_template("application.html", number=number, a=a, steps=stepper(a), files=files,
+                               due=deadline_note(a, today()),
                                why=why, can_why=bool(a.resume_file and a.posting_file),
                                nav="applications"), code
 
@@ -492,6 +504,8 @@ def create_app(
         if status not in STATUSES:
             abort(400, "Unknown status.")
         if status != a.status:
+            if a.status == "draft" and a.date_applied is None:
+                a.date_applied = today()  # leaving Draft is the moment it was sent
             a.history.append(StatusChange(status=status, date=today()))
             flash(f"Status changed: {LABELS[a.status]} → {LABELS[status]}.", "success")
             a.status = status
@@ -520,6 +534,21 @@ def create_app(
         a.link = link or None
         save_applications(apps_file, apps)
         flash("Posting link saved." if link else "Posting link removed.", "success")
+        return redirect(url_for("application_detail", number=number))
+
+    @app.post("/applications/<int:number>/deadline")
+    def application_deadline(number: int):
+        """Set, change or clear the apply-by date."""
+        apps = load_all()
+        a = get_or_404(apps, number)
+        raw = request.form.get("deadline", "").strip()
+        try:
+            a.deadline = date.fromisoformat(raw) if raw else None
+        except ValueError:
+            flash("The deadline must be a date like 2027-01-31.", "error")
+            return redirect(url_for("application_detail", number=number))
+        save_applications(apps_file, apps)
+        flash("Deadline saved." if raw else "Deadline removed.", "success")
         return redirect(url_for("application_detail", number=number))
 
     @app.post("/applications/<int:number>/attach")

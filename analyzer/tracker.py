@@ -82,6 +82,28 @@ def is_archived(app: Application, settings: TrackerSettings) -> bool:
     return settings.archive_closed and app.status in CLOSED
 
 
+def to_apply_order(numbered: List[Tuple[int, Application]]) -> List[Tuple[int, Application]]:
+    """Drafts in the order to work through them: the nearest deadline first, then the ones
+    with no deadline in the order they were added."""
+    drafts = [(n, a) for n, a in numbered if a.status == "draft"]
+    return sorted(drafts, key=lambda pair: (pair[1].deadline is None, pair[1].deadline or date.max, pair[0]))
+
+
+def deadline_note(app: Application, today: date) -> Optional[Tuple[str, str]]:
+    """What to say about a draft's deadline, and how urgent it is: ("5 days left", "soon").
+    Urgency is late, soon (a week or less) or ok. None when there is nothing to say."""
+    if app.status != "draft" or app.deadline is None:
+        return None
+    days = (app.deadline - today).days
+    when = app.deadline.isoformat()
+    if days < 0:
+        return f"Deadline passed ({when})", "late"
+    if days == 0:
+        return f"Due today ({when})", "soon"
+    words = "1 day left" if days == 1 else f"{days} days left"
+    return f"Apply by {when} · {words}", "soon" if days <= 7 else "ok"
+
+
 def last_update(app: Application) -> Optional[date]:
     """When the status last changed: the newest history date, else the application date.
     Checking a portal and finding nothing new does not count as an update."""

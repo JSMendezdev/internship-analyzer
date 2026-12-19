@@ -32,7 +32,7 @@
 
 {% if rows %}
 <ul class="cards">
-  {% for number, a, steps in rows %}
+  {% for number, a, steps, due in rows %}
   <li class="card">
     <div class="card-head">
       <div>
@@ -42,6 +42,7 @@
       {{ ui.badge(a.status) }}
     </div>
     {{ ui.stepper(steps) }}
+    {% if due %}<p class="due due-{{ due[1] }}">{{ due[0] }}</p>{% endif %}
     <p class="card-foot">
       {% if a.date_applied %}Applied {{ a.date_applied.isoformat() }} · {% endif %}Last checked {{ a.last_checked.isoformat() if a.last_checked else 'never' }}
     </p>
@@ -55,12 +56,18 @@
       <a class="btn btn-small" href="{{ url_for('application_file', number=number, kind='resume') }}" target="_blank" rel="noopener">View résumé sent</a>
       {% endif %}
       <a class="btn btn-small" href="{{ url_for('application_detail', number=number) }}">Details and update</a>
+      {% if a.status == 'draft' %}
+      <form method="post" action="{{ url_for('application_update', number=number) }}">
+        {{ ui.csrf() }}<input type="hidden" name="status" value="submitted">
+        <button class="btn btn-small btn-primary" type="submit">I applied</button>
+      </form>
+      {% endif %}
     </div>
   </li>
   {% endfor %}
 </ul>
 {% elif total %}
-<div class="empty"><h2>Nothing here</h2><p>No applications match this view.</p><a class="btn" href="{{ url_for('dashboard') }}">Show current</a></div>
+<div class="empty"><h2>Nothing here</h2><p>{{ "Nothing waiting. Add a posting you plan to apply to with the status Draft." if view == "todo" else "No applications match this view." }}</p><a class="btn" href="{{ url_for('dashboard') }}">Show current</a></div>
 {% else %}
 <div class="empty">
   <h2>No applications yet</h2>

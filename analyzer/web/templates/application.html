@@ -16,6 +16,7 @@
   <dl class="facts">
     {% if a.job_id %}<div><dt>Job ID</dt><dd class="mono">{{ a.job_id }}</dd></div>{% endif %}
     {% if a.date_applied %}<div><dt>Applied</dt><dd>{{ a.date_applied.isoformat() }}</dd></div>{% endif %}
+    {% if a.deadline %}<div><dt>Apply by</dt><dd>{{ a.deadline.isoformat() }}{% if due %} <span class="due due-{{ due[1] }}">{{ due[0].split(' · ')[-1] if ' · ' in due[0] else due[0] }}</span>{% endif %}</dd></div>{% endif %}
     <div><dt>Last checked</dt><dd>{{ a.last_checked.isoformat() if a.last_checked else 'never' }}</dd></div>
     {% if a.link and (a.link.startswith('https://') or a.link.startswith('http://')) %}
     <div><dt>Posting link</dt><dd><a href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Open posting</a></dd></div>
@@ -46,6 +47,14 @@
       </label>
       <div class="actions"><button class="btn" type="submit">Save link</button></div>
       <p class="hint">Leave empty and save to remove the link.</p>
+    </form>
+    <form class="form" method="post" action="{{ url_for('application_deadline', number=number) }}">
+      {{ ui.csrf() }}
+      <label>Apply-by date
+        <input name="deadline" type="date" value="{{ a.deadline.isoformat() if a.deadline else '' }}">
+      </label>
+      <div class="actions"><button class="btn" type="submit">Save deadline</button></div>
+      <p class="hint">Drafts with the nearest deadline come first under “To apply”. Leave empty to remove.</p>
     </form>
   </section>
 

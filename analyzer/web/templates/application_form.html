@@ -29,6 +29,10 @@
       <input name="applied" type="date" value="{{ form.get('applied', today) }}">
       <span class="hint">Leave empty for a draft.</span>
     </label>
+    <label>Apply-by date
+      <input name="deadline" type="date" value="{{ form.get('deadline', '') }}">
+      <span class="hint">Optional. For postings you still plan to apply to.</span>
+    </label>
   </div>
   <label>Notes
     <textarea name="notes" rows="3" maxlength="4000">{{ form.get('notes', '') }}</textarea>
