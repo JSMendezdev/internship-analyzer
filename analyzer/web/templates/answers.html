@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Saved answers · Internship Analyzer{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Saved answers</h1><p class="sub">Answers you reuse on application forms. Kept in a private file on this computer; never sent anywhere.</p></div>
+</header>
+
+<section class="panel">
+  <h2>Your answers <span class="count">{{ answers|length }}</span></h2>
+  {% if answers %}
+  <ul class="results">
+    {% for a in answers %}
+    <li>
+      <strong>{{ a.label }}</strong>
+      <div class="copy-row"><p class="paste">{{ a.text }}</p><button class="btn btn-small" type="button" data-copy>Copy</button></div>
+      <form method="post" action="{{ url_for('answer_delete', number=loop.index) }}">
+        {{ ui.csrf() }}
+        <button class="btn btn-small" type="submit">Remove</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Nothing saved yet. Useful ones: school and degree, expected graduation date, work authorization, veteran status, availability, a short “about me”.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Add an answer</h2>
+  <form class="form" method="post" action="{{ url_for('answers_page') }}">
+    {{ ui.csrf() }}
+    <label><span>Question or label <span class="req">required</span></span>
+      <input name="label" required maxlength="80" value="{{ form.get('label', '') }}" placeholder="Expected graduation date" autocomplete="off">
+    </label>
+    <label><span>Your answer <span class="req">required</span></span>
+      <textarea name="text" required rows="3" maxlength="2000">{{ form.get('text', '') }}</textarea>
+    </label>
+    <div class="actions"><button class="btn btn-primary" type="submit">Save answer</button></div>
+    <p class="hint">Write only what is true. Do not save passwords, your Social Security number or bank details here.</p>
+  </form>
+</section>
+{% endblock %}

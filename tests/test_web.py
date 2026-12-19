@@ -498,3 +498,61 @@ def test_the_posting_link_can_be_set_changed_and_cleared_later(site):
     stranger = client_for(site.dir)
     stranger.post("/applications/1/link", data={"csrf_token": stranger.token, "link": good})
     assert load_applications(site.dir / "applications.yaml")[0].link is None  # needs the login
+
+
+def test_the_application_kit_is_built_from_the_analysis(site):
+    post(site, "/postings", name="acme", text="Acme wants Python and Docker.")
+    assert "Application kit" in text(site.get("/postings/acme"))
+    page = text(site.get("/postings/acme/kit"))
+    assert "1 required skill that your profile does not show: Docker" in page
+    assert "3.0 GPA minimum" in page and "tag-careful" in page
+    assert re.search(r'<p class="paste">Python</p>', page)  # the skills line, in profile wording
+    assert "/applications/new?posting=acme" in page
+    assert len(site.llm.calls) == 2  # the kit itself made no API call
+    assert "Analyzed posting: acme" in text(site.get("/applications/new?posting=acme"))
+    assert "Analyzed posting" not in text(site.get("/applications/new?posting=nope"))
+
+
+def test_the_kit_needs_an_analysis_and_a_real_posting_name(site):
+    (site.dir / "postings").mkdir()
+    (site.dir / "postings" / "raw.txt").write_text("not analyzed")
+    r = site.get("/postings/raw/kit")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/postings/raw")
+    assert site.get("/postings/nope/kit").status_code == 404
+    assert site.get("/postings/..%2Fsecret/kit").status_code == 404
+
+
+def test_saved_answers_can_be_added_shown_in_the_kit_and_removed(site):
+    post(site, "/postings", name="acme", text="Acme wants Python.")
+    assert post(site, "/answers", label="  Graduation   date ", text=" May 2030 ").status_code == 302
+    post(site, "/answers", label="Tricky", text="<script>alert(1)</script>")
+    for page in (text(site.get("/answers")), text(site.get("/postings/acme/kit"))):
+        assert "Graduation date" in page and '<p class="paste">May 2030</p>' in page
+        assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page
+    assert post(site, "/answers", label="graduation date", text="again").status_code == 400  # same label
+    assert post(site, "/answers", label="", text="x").status_code == 400
+    assert post(site, "/answers", label="x" * 81, text="x").status_code == 400
+    assert post(site, "/answers", label="x", text="y" * 2001).status_code == 400
+    assert post(site, "/answers/9/delete").status_code == 404
+    post(site, "/answers/1/delete")
+    page = text(site.get("/answers"))
+    assert "May 2030" not in page and "Tricky" in page
+
+
+def test_saved_answers_need_the_login_and_the_form_token(site):
+    post(site, "/answers", label="School", text="Example College")
+    stranger = client_for(site.dir)
+    assert "Example College" not in text(stranger.get("/answers", follow_redirects=True))
+    assert stranger.get("/postings/acme/kit").status_code == 302
+    stranger.post("/answers/1/delete", data={"csrf_token": stranger.token})
+    assert site.post("/answers", data={"label": "No token", "text": "x"}).status_code in (400, 403)
+    page = text(site.get("/answers"))
+    assert "Example College" in page and "No token" not in page
+
+
+def test_a_damaged_answers_file_shows_a_message_instead_of_an_error_page(site):
+    (site.dir / "application_answers.yaml").write_text("just text")
+    r = site.get("/answers")
+    assert r.status_code == 200 and "could not be read" in text(r)
+    assert post(site, "/answers", label="a", text="b").status_code == 400
+    assert (site.dir / "application_answers.yaml").read_text() == "just text"  # never overwritten

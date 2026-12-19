@@ -20,6 +20,7 @@
         <a href="{{ url_for('dashboard') }}" {% if nav == 'applications' %}aria-current="page"{% endif %}>Applications</a>
         <a href="{{ url_for('postings') }}" {% if nav == 'postings' %}aria-current="page"{% endif %}>Postings</a>
         <a href="{{ url_for('gaps') }}" {% if nav == 'gaps' %}aria-current="page"{% endif %}>Skills gaps</a>
+        <a href="{{ url_for('answers_page') }}" {% if nav == 'answers' %}aria-current="page"{% endif %}>Saved answers</a>
         <a href="{{ url_for('settings_page') }}" {% if nav == 'settings' %}aria-current="page"{% endif %}>Settings</a>
       </nav>
       <div class="sidebar-foot">

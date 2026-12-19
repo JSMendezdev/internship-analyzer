@@ -323,3 +323,9 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .4rem; }
 .story-finale:not(.play) .scene-4, .story-finale:not(.play) .scene-4 * { animation: none; }
 .story-finale.play .scene-4, .story-finale.play .scene-4 * { animation-delay: -27s; animation-iteration-count: 1; animation-fill-mode: both; }
 @media (prefers-reduced-motion: reduce) { .story-finale .scene-4 { opacity: 1; } .story-finale .app { opacity: 1; } .story-finale .mail, .story-finale .cursor { opacity: 0; } }
+
+/* Application kit: text to paste, with its Copy button */
+.copy-row { display: flex; gap: .75rem; align-items: flex-start; justify-content: space-between; margin: .35rem 0 .5rem; }
+.paste { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; flex: 1; }
+.copy-row .btn { flex: none; }
+.tag-careful { background: var(--warn-bg); color: var(--warn); }

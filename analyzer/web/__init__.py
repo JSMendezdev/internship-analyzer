@@ -29,6 +29,7 @@ from flask import Flask, abort, flash, redirect, render_template, request, send_
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
+from analyzer.answers import MAX_ANSWERS, Answer, AnswersError, load_answers, save_answers
 from analyzer.applications import (
     STATUSES, Application, ApplicationsError, StatusChange, find_duplicate, load_applications,
     save_applications,
@@ -36,6 +37,7 @@ from analyzer.applications import (
 from analyzer.cli import MAX_POSTING_BYTES, analyze_posting
 from analyzer.documents import DocumentError
 from analyzer.gaps import collect_gaps
+from analyzer.kit import build_kit
 from analyzer.llm import LLMError, parse_structured, redact_secrets
 from analyzer.profile import load_profile
 from analyzer.snapshots import (
@@ -98,6 +100,7 @@ def create_app(
     """
     base_dir = Path(base_dir).resolve()  # absolute, so file serving never depends on where it was started
     apps_file = base_dir / "applications.yaml"
+    answers_file = base_dir / "application_answers.yaml"
     settings_file = base_dir / "tracker_settings.yaml"
     store = base_dir / "application_files"
     postings_dir = base_dir / "postings"
@@ -413,7 +416,10 @@ def create_app(
 
     @app.get("/applications/new")
     def application_form():
-        return render_template("application_form.html", form={}, today=today().isoformat(), nav="applications")
+        form = {}
+        if request.args.get("posting") in report_names():  # arriving from an application kit
+            form["notes"] = f"Analyzed posting: {request.args['posting']}"
+        return render_template("application_form.html", form=form, today=today().isoformat(), nav="applications")
 
     @app.post("/applications")
     def application_create():
@@ -618,6 +624,68 @@ def create_app(
             eligibility=(report or {}).get("eligibility_to_check_yourself") or [],
             has_text=has_text, nav="postings",
         )
+
+    # ---------- application kit and saved answers ----------
+
+    def saved_answers() -> List[Answer]:
+        """Your saved answers; a damaged file shows a message instead of breaking the page."""
+        try:
+            return load_answers(answers_file)
+        except AnswersError as exc:
+            flash(str(exc), "error")
+            return []
+
+    @app.get("/postings/<name>/kit")
+    def posting_kit(name: str):
+        if name not in report_names():
+            abort(404)
+        report = load_report(name)
+        if not report or not isinstance(report.get("results"), list):
+            flash("Analyze this posting first; the kit is built from the analysis.", "error")
+            return redirect(url_for("posting_detail", name=name))
+        return render_template("kit.html", name=name, kit=build_kit(report), answers=saved_answers(),
+                               nav="postings")
+
+    @app.route("/answers", methods=["GET", "POST"])
+    def answers_page():
+        if request.method == "GET":
+            return render_template("answers.html", answers=saved_answers(), form={}, nav="answers")
+        label = " ".join(request.form.get("label", "").split())
+        text = request.form.get("text", "").strip()
+        problem = None
+        try:
+            answers = load_answers(answers_file)
+            if not label or not text:
+                problem = "Give the answer a label and some text."
+            elif len(label) > 80 or len(text) > 2000:
+                problem = "That is too long: up to 80 characters for the label and 2,000 for the answer."
+            elif len(answers) >= MAX_ANSWERS:
+                problem = f"You can keep up to {MAX_ANSWERS} answers. Remove one first."
+            elif any(a.label.casefold() == label.casefold() for a in answers):
+                problem = f"You already have an answer called “{label}”. Remove it first to replace it."
+            else:
+                save_answers(answers_file, answers + [Answer(label=label, text=text)])
+        except AnswersError as exc:
+            problem = str(exc)
+        if problem:
+            flash(problem, "error")
+            return render_template("answers.html", answers=saved_answers(), form=request.form, nav="answers"), 400
+        flash(f"Saved “{label}”.", "success")
+        return redirect(url_for("answers_page"))
+
+    @app.post("/answers/<int:number>/delete")
+    def answer_delete(number: int):
+        try:
+            answers = load_answers(answers_file)
+            if not 1 <= number <= len(answers):
+                abort(404)
+            gone = answers.pop(number - 1)
+            save_answers(answers_file, answers)
+        except AnswersError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("answers_page"))
+        flash(f"Removed “{gone.label}”.", "success")
+        return redirect(url_for("answers_page"))
 
     # ---------- skills gaps ----------
 

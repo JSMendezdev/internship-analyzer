@@ -36,3 +36,33 @@ document.querySelectorAll("form[data-busy]").forEach(function (form) {
     });
   });
 })();
+
+// Copy buttons: put the text shown next to the button on the clipboard.
+document.querySelectorAll("button[data-copy]").forEach(function (button) {
+  var label = button.textContent;
+  function say(text) {
+    button.textContent = text;
+    setTimeout(function () { button.textContent = label; }, 2000);
+  }
+  // Older way, for browsers that refuse the clipboard: select the text and ask to copy it.
+  // If even that is refused, the text stays selected so Cmd+C finishes the job.
+  function selectAndCopy(source) {
+    var range = document.createRange();
+    range.selectNodeContents(source);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    var done = false;
+    try { done = document.execCommand("copy"); } catch (e) { done = false; }
+    say(done ? "Copied" : "Selected: press Cmd+C");
+  }
+  button.addEventListener("click", function () {
+    var source = button.closest(".copy-row").querySelector(".paste");
+    if (!source) return;
+    if (!navigator.clipboard) { selectAndCopy(source); return; }
+    navigator.clipboard.writeText(source.textContent).then(
+      function () { say("Copied"); },
+      function () { selectAndCopy(source); }
+    );
+  });
+});

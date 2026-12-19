@@ -29,6 +29,9 @@ application_files/
 # Web interface account (name and password hash; keep local)
 web_account.json
 
+# Your reusable application answers (personal; keep local)
+application_answers.yaml
+
 # Your own sign-in page video clips (keep local)
 login_video/
 

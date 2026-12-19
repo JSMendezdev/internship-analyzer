@@ -22,6 +22,7 @@
   </div>
   {{ ui.meter(summary, total) }}
   <p class="hint">Matched means a profile item states the requirement and is cited below. Counts treat every line equally; they are not a fit score.</p>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('posting_kit', name=name) }}">Application kit</a></div>
 </section>
 
 {% if eligibility %}

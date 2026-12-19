@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Application kit · {{ name }} · Internship Analyzer{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('postings') }}">Postings</a> / <a href="{{ url_for('posting_detail', name=name) }}">{{ name }}</a> / Application kit</nav>
+<header class="page-head">
+  <div><h1>Application kit</h1><p class="sub">Everything for {{ name }}, ready to paste. You fill in the company's form and press Submit yourself; this page sends nothing.</p></div>
+</header>
+
+<section class="panel">
+  <h2>Before you apply</h2>
+  {% if kit.missing_required %}
+  <div class="alert alert-error">The posting lists {{ kit.missing_required|length }} required skill{{ '' if kit.missing_required|length == 1 else 's' }} that your profile does not show: {{ kit.missing_required|join(', ') }}. Do not claim {{ 'it' if kit.missing_required|length == 1 else 'them' }} on the form.</div>
+  {% else %}
+  <p class="hint">No required skill is missing from your profile.</p>
+  {% endif %}
+  {% if kit.conditions %}
+  <p class="hint">Conditions copied from the posting. The app never judges these; read each one and decide for yourself.</p>
+  <ul class="plain">{% for c in kit.conditions %}<li><span class="tag {% if c.careful %}tag-careful{% endif %}">{{ c.kind.replace('_', ' ') }}</span> {{ c.text }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="hint">The analysis found no eligibility conditions. Still read the posting for a GPA minimum, graduation date and work authorization.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Skills to list <span class="count">{{ kit.skills|length }}</span></h2>
+  {% if kit.skills %}
+  <p class="hint">Skills from your profile that this posting asks for, in your own wording.</p>
+  <div class="copy-row"><p class="paste">{{ kit.skills_text }}</p><button class="btn btn-small" type="button" data-copy>Copy</button></div>
+  {% else %}
+  <p class="hint">None of the skills in your profile fully matched this posting.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>What to mention <span class="count">{{ kit.points|length }}</span></h2>
+  {% if kit.points %}
+  <p class="hint">For “why are you a fit?” questions. Each line pairs something the posting asks for with the item in your profile that supports it. Write the answer in your own words from these; nothing here goes beyond your profile.</p>
+  <ul class="results">
+    {% for p in kit.points %}
+    <li><div class="result-main">{{ ui.verdict(p.status) }} <span>{{ p.requirement }}</span></div><p class="evidence">{{ p.evidence }}</p></li>
+    {% endfor %}
+  </ul>
+  {% if kit.points_text %}
+  <div class="copy-row"><pre class="paste sr-only">{{ kit.points_text }}</pre><button class="btn btn-small" type="button" data-copy>Copy the matched lines</button></div>
+  {% endif %}
+  {% else %}
+  <p class="hint">No requirement was supported by your profile, so there is nothing to suggest.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Your saved answers <span class="count">{{ answers|length }}</span></h2>
+  {% if answers %}
+  <ul class="results">
+    {% for a in answers %}
+    <li><strong>{{ a.label }}</strong><div class="copy-row"><p class="paste">{{ a.text }}</p><button class="btn btn-small" type="button" data-copy>Copy</button></div></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Forms ask the same questions every time. Save your answers once and they appear here with a Copy button.</p>
+  {% endif %}
+  <div class="actions"><a class="btn" href="{{ url_for('answers_page') }}">{{ 'Edit saved answers' if answers else 'Add saved answers' }}</a></div>
+</section>
+
+<section class="panel">
+  <h2>After you submit</h2>
+  <p class="hint">Record it right away, with the résumé you sent, so the tracker stays true.</p>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('application_form', posting=name) }}">Add it to my tracker</a></div>
+</section>
+{% endblock %}
