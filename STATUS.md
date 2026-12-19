@@ -2,7 +2,7 @@
 
 **v1.1.** The analyzer, the skills-gap report, the application tracker and a browser interface are built and their tests pass. The known gaps below are open, not resolved.
 
-Tests: 211 passing (`python -m pytest`). They use fakes in place of the API, so they check this project's logic, not the model.
+Tests: 212 passing (`python -m pytest`). They use fakes in place of the API, so they check this project's logic, not the model.
 
 ## 1. Built and verified
 

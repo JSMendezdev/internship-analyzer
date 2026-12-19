@@ -56,7 +56,7 @@ Entries under `certifications:` in `profile.yaml` can be cited as evidence like 
 
 Then open <http://127.0.0.1:8737>. On macOS you can instead double-click `start.command`, which starts it and opens the page. Press Ctrl+C in the terminal to stop.
 
-- **Applications:** every application with a progress bar, status filters and the archive. The four summary numbers (Total, Active, Assessment or interview, Offers) are clickable filters, and each card has buttons to open the saved posting, the résumé you sent, and its details page. Add one, change its status, add notes, upload the résumé and posting you sent, view the saved copies, and run the "why was I invited?" comparison.
+- **Applications:** every application with a progress bar, status filters and the archive. The four summary numbers (Total, Active, Assessment or interview, Offers) are clickable filters, and each card has buttons to open the saved posting, the résumé you sent, and its details page. On the details page you can set, change or remove the posting link at any time. Add one, change its status, add notes, upload the résumé and posting you sent, view the saved copies, and run the "why was I invited?" comparison.
 - **Postings:** paste a posting's text to analyze it, then read every requirement with its verdict, the cited evidence and the reason.
 - **Skills gaps:** what your postings ask for most that your profile doesn't state.
 - **Settings:** the archive and no-response rules, and changing your password.
@@ -151,7 +151,7 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 .venv/bin/python -m pytest
 ```
 
-211 tests. They use fakes in place of the API, so they need no key and cost nothing.
+212 tests. They use fakes in place of the API, so they need no key and cost nothing.
 
 ## Key design decisions
 
@@ -188,4 +188,4 @@ Use `--file` and `--settings` to point at other files. Saving rewrites `applicat
 - `analyzer/web/`: the browser interface (`__init__.py` has every page; `templates/` the HTML; `static/` the stylesheet)
 - `analyzer/applications.py`, `tracker.py`, `tracker_settings.py`, `track.py`: the application tracker
 - `analyzer/snapshots.py`, `documents.py`, `why.py`: saved copies and the "why was I invited?" comparison
-- `tests/`: 211 tests, no API calls
+- `tests/`: 212 tests, no API calls
